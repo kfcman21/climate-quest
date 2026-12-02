@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>1.5°C 퀘스트 — 기후위기 시뮬레이터 &amp; 실천 캠페인</title>
-  <meta name="description" content="북극·남극·히말라야 빙하가 녹고 폭염·산불·슈퍼태풍이 심각해지는 미래를 시뮬레이션하고, 매일의 실천으로 지구 온도를 1.5°C로 되돌리는 게이미피케이션 기후 교육 캠페인" />
+  <meta name="description" content="북극·남극·히말라야 빙하가 녹고 폭염·산불·슈퍼태풍이 심각해지는 미래를 시뮬레이션하고, 실천 다짐·미션 퀴즈·인증서 퀘스트로 지구 온도를 1.5°C로 되돌리는 게이미피케이션 기후 교육 캠페인" />
   <meta property="og:title" content="1.5°C 퀘스트 — 지구의 열을 되돌려라" />
   <meta property="og:description" content="나의 실천이 2100년 지구를 바꿉니다. 북극·남극·히말라야 빙하 &amp; 이상기후 시뮬레이터 &amp; 실천 캠페인" />
   <meta property="og:type" content="website" />
@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/model3d.css" />
+  <link rel="stylesheet" href="css/quest.css" />
 </head>
 <body>
   <header class="topbar">
@@ -22,9 +23,10 @@
     <nav class="nav" aria-label="주요 메뉴">
       <a href="#sim">시뮬레이터</a>
       <a href="#viz3d">3D 보기</a>
-      <a href="#missions">실천 미션</a>
-      <a href="#campaign">실천 서약</a>
-      <a href="#quiz">퀴즈</a>
+      <a href="#missions">실천 퀘스트</a>
+      <a href="#mission-quiz">미션 퀴즈</a>
+      <a href="#campaign">인증서</a>
+      <a href="#quiz">지식 퀴즈</a>
       <a href="#badges">배지</a>
       <a href="#learn">배우기</a>
     </nav>
@@ -40,16 +42,16 @@
         <p class="lead">
           지금 추세라면 2100년 지구 평균기온은 산업화 이전보다 약 <b>+4.4°C</b>까지 오를 수 있어요.
           북극 해빙, 남극 빙붕, 히말라야 빙하가 녹으며 폭염·산불·해수면 상승·슈퍼 태풍이 연쇄적으로 덮치는 미래를 시뮬레이션하고,
-          <b>나의 매일 실천</b>으로 심각한 기후 위기가 사라지는 변화를 직접 확인해 보세요.
+          <b>나의 실천 다짐 → 실행 계획 → 미션 퀴즈 → 인증서</b> 퀘스트로 심각한 기후 위기가 사라지는 변화를 직접 확인해 보세요.
         </p>
         <div class="cta">
-          <a href="#missions" class="btn primary">✅ 실천 미션 시작하기</a>
+          <a href="#missions" class="btn primary">✅ 실천 퀘스트 시작하기</a>
           <a href="#sim" class="btn ghost">🌡️ 빙하·이상기후 시뮬레이션</a>
         </div>
         <div class="stats">
-          <div class="stat"><span class="stat-k">누적 CO₂ 절감</span><span class="stat-v"><b id="st-kg">0.0</b> kg</span></div>
+          <div class="stat"><span class="stat-k">CO₂ 절감(1년 환산)</span><span class="stat-v"><b id="st-kg">0.0</b> kg</span></div>
           <div class="stat"><span class="stat-k">포인트</span><span class="stat-v"><b id="st-pt">0</b> P</span></div>
-          <div class="stat"><span class="stat-k">연속 실천</span><span class="stat-v"><b id="st-streak">0</b> 일</span></div>
+          <div class="stat"><span class="stat-k">수행 완료 미션</span><span class="stat-v"><b id="st-pass">0</b> 개</span></div>
           <div class="stat"><span class="stat-k">소나무 환산</span><span class="stat-v"><b id="st-tree">0.0</b> 그루</span></div>
         </div>
       </div>
@@ -228,79 +230,123 @@
       </details>
     </section>
 
-    <!-- MISSIONS -->
+    <!-- QUEST: 다짐 → 실행 방법 → 미션 퀴즈 → 인증서 -->
     <section id="missions" class="section wrap">
       <div class="section-head">
-        <h2>✅ 오늘의 실천 미션</h2>
-        <p>오늘 실천한 항목을 눌러 체크하세요. 체크하는 즉시 2100년 예측 온도가 내려가고, 시뮬레이터 속 빙하와 자연이 되살아나요!</p>
+        <h2>✅ 1.5°C 실천 퀘스트</h2>
+        <p>매일 체크하는 대신, <b>① 실천을 다짐</b>하고 <b>② 어떻게 실행할지 계획</b>한 뒤 <b>③ 미션 퀴즈를 통과</b>하면 미션 수행 완료! 모든 미션을 통과하면 <b>④ 실천 인증서</b>가 발급돼요.</p>
       </div>
+
+      <ol class="stepper" id="stepper" aria-label="퀘스트 진행 단계">
+        <li><a href="#missions" data-step="1"><span class="sn">1</span><span class="st">다짐하기</span></a></li>
+        <li><a href="#plan" data-step="2"><span class="sn">2</span><span class="st">실행 방법·계획</span></a></li>
+        <li><a href="#mission-quiz" data-step="3"><span class="sn">3</span><span class="st">미션 퀴즈 수행</span></a></li>
+        <li><a href="#campaign" data-step="4"><span class="sn">4</span><span class="st">인증서 발급</span></a></li>
+      </ol>
 
       <!-- LIVE IMPACT STRIP -->
       <div class="live-impact card" id="live-impact">
         <div class="li-main">
-          <span class="li-label">실시간 나의 지구 회복도</span>
+          <span class="li-label">실시간 나의 지구 회복도 <span class="muted small">(통과한 미션을 계획대로 1년 지켰을 때)</span></span>
           <div class="li-temp">
             <span class="li-from">+4.40°C</span>
             <span class="li-arrow">→</span>
             <b id="li-now">+4.40°C</b>
-            <span class="li-diff" id="li-diff">실천을 시작해 보세요!</span>
+            <span class="li-diff" id="li-diff">퀘스트를 시작해 보세요!</span>
           </div>
         </div>
         <div class="li-pills" id="li-pills"></div>
         <a href="#sim" class="btn ghost small">회복된 빙하 보기 ↑</a>
       </div>
 
-      <div class="day-bar card">
-        <div class="day-item">📅 <b id="day-num">1</b>일차</div>
-        <div class="day-item">🔥 연속 <b id="streak">0</b>일</div>
-        <div class="day-item">오늘 절감 <b id="today-kg">0.0</b> kg CO₂</div>
-        <div class="day-item">오늘 <b id="today-cnt">0</b>/<span id="mission-total">0</span> 완료</div>
-        <button type="button" id="end-day" class="btn primary">오늘 하루 마치기 →</button>
-      </div>
-
-      <div class="cat-tabs" id="cat-tabs" role="tablist" aria-label="미션 카테고리"></div>
-      <div class="mission-grid" id="mission-grid"></div>
-
-      <div class="rule card">
-        <b>🎮 캠페인 게임 규칙</b>
-        <ul>
-          <li>미션 1개를 실천하면 표시된 만큼 CO₂를 줄인 것으로 계산해요. 전 세계 시민이 나처럼 꾸준히 실천한다고 가정해 <b>1kg = 2100년 예측 온도 −0.09°C</b>로 캠페인 효과를 환산합니다.</li>
-          <li>하루에 미션을 <b>3개 이상</b> 완료하면 연속 실천일이 쌓여요. 아무것도 하지 않고 하루를 마치면 지구 온도가 <b>+0.08°C</b> 올라가요.</li>
-          <li>기후 퀴즈를 맞히면 <b>1kg 절감 + 30P</b>, 캠페인 실천 서약을 완료하면 <b>1.5kg 절감 + 50P</b> 보너스를 받아요.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- CAMPAIGN PLEDGE & CERTIFICATE -->
-    <section id="campaign" class="section wrap">
-      <div class="section-head">
-        <h2>✍️ 나의 기후 실천 서약 &amp; 캠페인 인증서</h2>
-        <p>나만의 실천 다짐을 남기고 1.5°C 캠페인 인증서를 저장하거나 친구들과 공유해 보세요.</p>
-      </div>
-
-      <div class="pledge-layout">
-        <form class="pledge-form card" id="pledge-form">
+      <!-- STEP 1 -->
+      <div class="qstep card" id="step1">
+        <div class="qstep-head">
+          <span class="qnum">STEP 1</span>
+          <h3>✍️ 실천 다짐하기</h3>
+          <span class="qstatus" id="s1-status"></span>
+        </div>
+        <p class="muted">내가 꼭 지킬 실천 미션을 <b>3개 이상</b> 고르고, 이름과 한 줄 다짐을 남겨요.</p>
+        <form id="pledge-form" class="pledge-grid">
           <div class="field">
             <label for="pledge-name">이름 또는 닉네임</label>
             <input type="text" id="pledge-name" maxlength="16" placeholder="예: 초록별 지킴이" />
           </div>
           <div class="field">
             <label for="pledge-text">나의 한 줄 기후 실천 다짐</label>
-            <input type="text" id="pledge-text" maxlength="50" placeholder="예: 매일 텀블러를 쓰고 일주일에 두 번 채식할게요!" />
+            <input type="text" id="pledge-text" maxlength="50" placeholder="예: 텀블러를 챙기고 일회용품을 줄이겠습니다" />
           </div>
           <div class="preset-chips" id="pledge-presets" aria-label="추천 다짐"></div>
-          <div class="pledge-actions">
-            <button type="submit" class="btn primary" id="pledge-submit">✍️ 서약하고 인증서 업데이트</button>
-            <button type="button" class="btn ghost" id="cert-download">📥 인증서 PNG 저장</button>
-          </div>
-          <p class="muted small" id="pledge-bonus-note">첫 서약을 완료하면 <b>CO₂ −1.5kg · +50P</b>와 <b>✍️ 기후 서약가</b> 배지를 받아요!</p>
         </form>
+        <div class="pick-head">
+          <b>다짐할 미션 고르기</b>
+          <span class="pick-count" id="pick-count">0개 선택 (3개 이상)</span>
+        </div>
+        <div class="cat-tabs" id="cat-tabs" role="tablist" aria-label="미션 카테고리"></div>
+        <div class="mission-grid" id="mission-grid"></div>
+        <div class="qstep-actions">
+          <button type="button" class="btn primary" id="pledge-submit">✍️ 다짐하고 실행 방법 보기 →</button>
+          <span class="muted small" id="pledge-bonus-note">첫 다짐을 완료하면 <b>+50P</b>와 <b>✍️ 기후 서약가</b> 배지를 받아요!</span>
+        </div>
+      </div>
 
-        <div class="cert-wrap card">
-          <canvas id="cert-canvas" width="960" height="540" aria-label="1.5°C 퀘스트 실천 인증서 미리보기"></canvas>
+      <!-- STEP 2 -->
+      <div class="qstep card" id="plan">
+        <div class="qstep-head">
+          <span class="qnum">STEP 2</span>
+          <h3>🗺️ 어떻게 실행할까? 실행 방법 익히고 계획 세우기</h3>
+          <span class="qstatus" id="s2-status"></span>
+        </div>
+        <p class="muted">미션마다 <b>실행 방법 3단계</b>를 읽고, <b>얼마나 자주</b>, <b>어디에서</b> 실천할지 정해요. 미션 퀴즈는 이 실행 방법에서 나와요!</p>
+        <div class="qlock" id="s2-lock">🔒 STEP 1에서 다짐을 완료하면 열려요.</div>
+        <div class="plan-grid" id="plan-grid"></div>
+        <div class="qstep-actions" id="s2-actions">
+          <button type="button" class="btn primary" id="plan-submit">🗺️ 실행 계획 확정하고 미션 퀴즈 풀기 →</button>
+          <span class="muted small" id="plan-total"></span>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="qstep card" id="mission-quiz">
+        <div class="qstep-head">
+          <span class="qnum">STEP 3</span>
+          <h3>🧩 미션 퀴즈로 미션 수행하기</h3>
+          <span class="qstatus" id="s3-status"></span>
+        </div>
+        <p class="muted">미션마다 2문제를 <b>모두 맞히면 미션 수행 완료</b>! 틀려도 실행 방법을 다시 보고 바로 재도전할 수 있어요. 통과할 때마다 2100년 지구 온도가 내려가요.</p>
+        <div class="qlock" id="s3-lock">🔒 STEP 2에서 실행 계획을 확정하면 열려요.</div>
+        <div class="mq-layout" id="mq-layout">
+          <div class="mq-list" id="mq-list" role="tablist" aria-label="미션 퀴즈 선택"></div>
+          <div class="mq-box quiz" id="mq-box"></div>
+        </div>
+      </div>
+
+      <div class="rule card">
+        <b>🎮 퀘스트 규칙</b>
+        <ul>
+          <li>미션 퀴즈 2문제를 모두 맞히면 그 미션을 <b>수행 완료</b>로 인정하고 <b>+50P</b>를 받아요.</li>
+          <li>통과한 미션은 내가 세운 계획(주 1회·주 3회·매일)대로 <b>1년 동안 실천했을 때의 CO₂ 절감량</b>으로 계산해요. 전 세계 시민이 함께한다고 가정해 <b>100kg = 2100년 예측 온도 −0.12°C</b>로 환산합니다.</li>
+          <li>다짐한 미션을 모두 통과하면 <b>실천 인증서</b>(+100P)가 발급돼요. 미션을 더 추가하면 인증서를 다시 발급받을 수 있어요.</li>
+          <li>아래 기후 지식 퀴즈를 맞히면 문제당 <b>지식 확산 효과 CO₂ −20kg + 30P</b> 보너스를 받아요.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- STEP 4: CERTIFICATE -->
+    <section id="campaign" class="section wrap">
+      <div class="qstep card" id="step4">
+        <div class="qstep-head">
+          <span class="qnum">STEP 4</span>
+          <h3>📜 1.5°C 실천 인증서 발급</h3>
+          <span class="qstatus" id="s4-status"></span>
+        </div>
+        <p class="muted" id="cert-guide">다짐한 미션의 퀴즈를 모두 통과하면 인증서를 발급받을 수 있어요.</p>
+        <div class="cert-wrap">
+          <canvas id="cert-canvas" width="960" height="600" aria-label="1.5°C 퀘스트 실천 인증서 미리보기"></canvas>
           <div class="cert-foot">
-            <span class="muted small">미션을 실천할수록 인증서의 지구 온도와 배지가 실시간으로 업데이트돼요.</span>
-            <button type="button" class="btn ghost small" id="cert-share">🔗 기록 공유</button>
+            <button type="button" class="btn primary" id="cert-issue">📜 인증서 발급하기</button>
+            <button type="button" class="btn ghost" id="cert-download">📥 인증서 PNG 저장</button>
+            <button type="button" class="btn ghost" id="cert-share">🔗 기록 공유</button>
           </div>
         </div>
       </div>
@@ -309,8 +355,8 @@
     <!-- QUIZ -->
     <section id="quiz" class="section wrap">
       <div class="section-head">
-        <h2>🧠 기후 위기 퀴즈</h2>
-        <p>빙하·해수면·제트기류·해양 생태계 퀴즈를 풀고 지식 확산 보너스를 받으세요!</p>
+        <h2>🧠 기후 지식 퀴즈 <span class="v3-pill">보너스</span></h2>
+        <p>빙하·해수면·제트기류·해양 생태계 퀴즈를 풀고 지식 확산 보너스를 받으세요! (미션 퀴즈와 별개로 언제든 풀 수 있어요)</p>
       </div>
       <div class="quiz card" id="quiz-box"></div>
     </section>
@@ -319,12 +365,12 @@
     <section id="badges" class="section wrap">
       <div class="section-head">
         <h2>🏆 나의 배지 &amp; 레벨</h2>
-        <p>실천을 이어가며 12개의 배지를 모으고 최고 등급 '지구 수호자'에 도전하세요.</p>
+        <p>미션을 수행하며 12개의 배지를 모으고 최고 등급 '지구 수호자'에 도전하세요.</p>
       </div>
       <div class="levels" id="levels"></div>
       <div class="badge-grid" id="badge-grid"></div>
       <div class="history card" id="history-box" hidden>
-        <h4>📅 최근 실천 기록</h4>
+        <h4>📜 미션 수행 기록</h4>
         <div class="history-list" id="history-list"></div>
       </div>
     </section>
@@ -379,7 +425,7 @@
       <button type="button" class="btn ghost small" id="share-btn">🔗 내 기록 공유</button>
       <button type="button" class="btn ghost small" id="reset-btn">↺ 처음부터 다시</button>
     </div>
-    <div class="muted small">진행 기록과 서약은 이 브라우저에만 안전하게 저장돼요.</div>
+    <div class="muted small">진행 기록과 다짐·인증서는 이 브라우저에만 저장돼요. (서버로 전송되지 않아요)</div>
   </footer>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
