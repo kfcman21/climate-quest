@@ -326,7 +326,8 @@
   }
 
   function renderChart() {
-    const narrow = $('chart').clientWidth < 520; // 모바일: 축소 표시되는 만큼 글자를 키움
+    const cw = $('chart').getBoundingClientRect().width || $('chart').parentElement.clientWidth || innerWidth;
+    const narrow = cw < 520 || innerWidth < 560; // 모바일: 축소 표시되는 만큼 글자를 키움
     const fs = narrow ? 20 : 11, fsB = narrow ? 21 : 12;
     const x0 = narrow ? 70 : 44, x1 = narrow ? 600 : 624, y0 = narrow ? 186 : 196, y1 = 20, tMin = 1, tMax = 5;
     const X = (y) => x0 + (x1 - x0) * prog(y);
@@ -1102,5 +1103,9 @@
   init3dScenes();
   initPledgeUI();
   render();
+  // 화면 크기·방향이 바뀌면 차트 글자 크기를 다시 계산
+  let rzT = null;
+  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(renderChart, 150); });
+  window.addEventListener('load', renderChart);
   void lerp;
 })();
