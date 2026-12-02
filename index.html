@@ -3,23 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>1.5°C 퀘스트 — 기후위기 시뮬레이터 & 실천 캠페인</title>
-  <meta name="description" content="북극·남극·히말라야 빙하가 녹는 미래를 시뮬레이션하고, 매일의 실천으로 지구 온도를 1.5°C로 되돌리는 게이미피케이션 기후 교육 캠페인" />
+  <title>1.5°C 퀘스트 — 기후위기 시뮬레이터 &amp; 실천 캠페인</title>
+  <meta name="description" content="북극·남극·히말라야 빙하가 녹고 폭염·산불·슈퍼태풍이 심각해지는 미래를 시뮬레이션하고, 매일의 실천으로 지구 온도를 1.5°C로 되돌리는 게이미피케이션 기후 교육 캠페인" />
   <meta property="og:title" content="1.5°C 퀘스트 — 지구의 열을 되돌려라" />
-  <meta property="og:description" content="나의 실천이 2100년 지구를 바꿉니다. 기후위기 시뮬레이터 & 실천 캠페인" />
+  <meta property="og:description" content="나의 실천이 2100년 지구를 바꿉니다. 북극·남극·히말라야 빙하 &amp; 이상기후 시뮬레이터 &amp; 실천 캠페인" />
+  <meta property="og:type" content="website" />
   <meta name="theme-color" content="#07121f" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/model3d.css" />
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#top">🌏 <span>1.5°C 퀘스트</span></a>
-    <nav class="nav">
+    <nav class="nav" aria-label="주요 메뉴">
       <a href="#sim">시뮬레이터</a>
+      <a href="#viz3d">3D 보기</a>
       <a href="#missions">실천 미션</a>
+      <a href="#campaign">실천 서약</a>
       <a href="#quiz">퀴즈</a>
       <a href="#badges">배지</a>
       <a href="#learn">배우기</a>
@@ -31,22 +35,22 @@
     <!-- HERO -->
     <section class="hero wrap" id="top">
       <div class="hero-text">
-        <span class="eyebrow">기후 행동 교육 캠페인</span>
+        <span class="eyebrow">게이미피케이션 기후 행동 교육 캠페인</span>
         <h1>지구의 열을<br /><em>1.5°C</em>로 되돌려라</h1>
         <p class="lead">
-          지금 추세라면 2100년 지구 평균기온은 산업화 이전보다 약 <b>4.4°C</b> 높아질 수 있어요.
-          북극의 해빙, 남극의 빙붕, 히말라야의 빙하가 사라지는 미래를 직접 시뮬레이션하고,
-          매일의 작은 실천으로 그 미래를 바꿔 보세요.
+          지금 추세라면 2100년 지구 평균기온은 산업화 이전보다 약 <b>+4.4°C</b>까지 오를 수 있어요.
+          북극 해빙, 남극 빙붕, 히말라야 빙하가 녹으며 폭염·산불·해수면 상승·슈퍼 태풍이 연쇄적으로 덮치는 미래를 시뮬레이션하고,
+          <b>나의 매일 실천</b>으로 심각한 기후 위기가 사라지는 변화를 직접 확인해 보세요.
         </p>
         <div class="cta">
-          <a href="#missions" class="btn primary">실천 미션 시작하기</a>
-          <a href="#sim" class="btn ghost">미래 시뮬레이션 보기</a>
+          <a href="#missions" class="btn primary">✅ 실천 미션 시작하기</a>
+          <a href="#sim" class="btn ghost">🌡️ 빙하·이상기후 시뮬레이션</a>
         </div>
         <div class="stats">
-          <div class="stat"><span class="stat-k">누적 CO₂ 절감</span><span class="stat-v"><b id="st-kg">0</b> kg</span></div>
+          <div class="stat"><span class="stat-k">누적 CO₂ 절감</span><span class="stat-v"><b id="st-kg">0.0</b> kg</span></div>
           <div class="stat"><span class="stat-k">포인트</span><span class="stat-v"><b id="st-pt">0</b> P</span></div>
           <div class="stat"><span class="stat-k">연속 실천</span><span class="stat-v"><b id="st-streak">0</b> 일</span></div>
-          <div class="stat"><span class="stat-k">소나무 환산</span><span class="stat-v"><b id="st-tree">0</b> 그루</span></div>
+          <div class="stat"><span class="stat-k">소나무 환산</span><span class="stat-v"><b id="st-tree">0.0</b> 그루</span></div>
         </div>
       </div>
 
@@ -64,19 +68,20 @@
     <!-- SIMULATOR -->
     <section id="sim" class="section wrap">
       <div class="section-head">
-        <h2>🌡️ 기후 시뮬레이터</h2>
-        <p>연도를 움직이거나 ▶ 재생을 눌러 미래를 확인하세요. <b>실천 없음</b>과 <b>나의 실천 반영</b> 시나리오를 비교해 보세요.</p>
+        <h2>🌡️ 기후 위기 &amp; 회복 시뮬레이터</h2>
+        <p>연도 슬라이더를 움직이거나 <b>▶ 재생</b>을 눌러보세요. <b>실천 없음</b>과 <b>나의 실천 반영</b>, 그리고 <b>1.5°C 달성 미래</b>를 비교할 수 있어요.</p>
       </div>
 
       <div class="sim-controls card">
         <div class="seg" role="tablist" aria-label="시나리오 선택">
           <button type="button" data-scn="mine" class="active" role="tab" aria-selected="true">🌱 나의 실천 반영</button>
-          <button type="button" data-scn="bau" role="tab" aria-selected="false">🏭 실천 없음 (현재 추세)</button>
+          <button type="button" data-scn="bau" role="tab" aria-selected="false">🏭 실천 없음 (+4.4°C)</button>
+          <button type="button" data-scn="goal" role="tab" aria-selected="false">✨ 1.5°C 달성 미래</button>
         </div>
         <div class="year-ctl">
           <button type="button" id="play" class="btn small">▶ 재생</button>
           <input type="range" id="year" min="2026" max="2100" step="1" value="2100" aria-label="시뮬레이션 연도" />
-          <div class="year-label"><b id="year-val">2100</b>년 <span class="sep">·</span> <b id="year-temp">+4.4</b>°C</div>
+          <div class="year-label"><b id="year-val">2100</b>년 <span class="sep">·</span> <b id="year-temp">+4.40</b>°C</div>
         </div>
       </div>
 
@@ -93,7 +98,7 @@
         <article class="scene-card card">
           <div class="scene" id="scene-arctic"></div>
           <div class="scene-info">
-            <h3>❄️ 북극 — 여름 해빙</h3>
+            <h3>❄️ 북극 — 여름 해빙 소멸</h3>
             <div class="metric"><span class="mv" id="m-arctic">-</span><span class="mu">백만 km² · 9월 해빙 면적</span></div>
             <p class="mdesc" id="d-arctic"></p>
           </div>
@@ -109,7 +114,7 @@
         <article class="scene-card card">
           <div class="scene" id="scene-himalaya"></div>
           <div class="scene-info">
-            <h3>🏔️ 히말라야 — 빙하 후퇴</h3>
+            <h3>🏔️ 히말라야 — 빙하 후퇴 &amp; 빙하호 범람</h3>
             <div class="metric"><span class="mv" id="m-himalaya">-</span><span class="mu">% · 남은 빙하 부피 (2026년 대비)</span></div>
             <p class="mdesc" id="d-himalaya"></p>
           </div>
@@ -122,16 +127,102 @@
             <p class="mdesc" id="d-coast"></p>
           </div>
         </article>
+        <article class="scene-card card">
+          <div class="scene" id="scene-wildfire"></div>
+          <div class="scene-info">
+            <h3>🔥 극한 폭염·가뭄 &amp; 대형 산불</h3>
+            <div class="metric"><span class="mv" id="m-wildfire">-</span><span class="mu">일 · 연간 극한 폭염 일수</span></div>
+            <p class="mdesc" id="d-wildfire"></p>
+          </div>
+        </article>
+        <article class="scene-card card">
+          <div class="scene" id="scene-storm"></div>
+          <div class="scene-info">
+            <h3>🌀 슈퍼 태풍·극한 호우 &amp; 산호초 백화</h3>
+            <div class="metric"><span class="mv" id="m-storm">-</span><span class="mu">% · 산호초 백화·소실 위험</span></div>
+            <p class="mdesc" id="d-storm"></p>
+          </div>
+        </article>
       </div>
-      <p class="note">※ 이 시뮬레이터는 IPCC AR6 등 공개 자료의 경향을 바탕으로 한 <b>교육용 단순화 모델</b>입니다. 장면의 변화는 이해를 돕기 위해 과장되어 있어요.</p>
+
+      <!-- CLIMATE DOMINO CHAIN -->
+      <div class="domino card" id="domino-box">
+        <div class="domino-head">
+          <h3>⛓️ 빙하 녹음이 부르는 기후 도미노 연쇄 효과</h3>
+          <span class="domino-badge" id="domino-status">연쇄 위험 단계</span>
+        </div>
+        <div class="domino-flow">
+          <div class="domino-step">
+            <div class="ds-icon">❄️🧊🏔️</div>
+            <div class="ds-title">1단계 · 3대 빙하 융해</div>
+            <div class="ds-desc">북극 해빙 감소 · 남극 빙붕 붕괴 · 히말라야 빙하 후퇴</div>
+          </div>
+          <div class="domino-arrow" aria-hidden="true">➜</div>
+          <div class="domino-step">
+            <div class="ds-icon">🌡️🌀🌊</div>
+            <div class="ds-title">2단계 · 지구 시스템 교란</div>
+            <div class="ds-desc">알베도 저하(열 흡수 가속) · 제트기류 약화 · 해양 수온 상승</div>
+          </div>
+          <div class="domino-arrow" aria-hidden="true">➜</div>
+          <div class="domino-step">
+            <div class="ds-icon">🔥🏚️🚱</div>
+            <div class="ds-title">3단계 · 일상 위협 재해</div>
+            <div class="ds-desc">해안 침수 · 빙하호 범람(GLOF) &amp; 식수난 · 대형 산불 · 슈퍼 태풍</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="note">※ 이 시뮬레이터는 IPCC AR6·WMO·NSIDC·NASA·ICIMOD 공개 자료의 경향을 바탕으로 한 <b>교육용 단순화 모델</b>입니다. 장면의 변화는 이해를 돕기 위해 시각적으로 강조되어 있어요.</p>
+    </section>
+
+    <!-- 3D (Tripo 3D 연계) -->
+    <section id="viz3d" class="section wrap">
+      <div class="section-head">
+        <h2>🧊 3D로 보는 기후 위기</h2>
+        <p>드래그로 돌려 보고 스크롤로 확대해 보세요. 위 시뮬레이터의 연도·시나리오와 연동되어 얼음이 녹거나 되살아나요.</p>
+      </div>
+      <div class="v3-bar">
+        <div class="v3-tabs" role="tablist" aria-label="3D 장면 선택">
+          <button type="button" data-v3="arctic" class="active" role="tab" aria-selected="true">❄️ 북극</button>
+          <button type="button" data-v3="antarctic" role="tab" aria-selected="false">🧊 남극</button>
+          <button type="button" data-v3="himalaya" role="tab" aria-selected="false">🏔️ 히말라야</button>
+        </div>
+        <label class="v3-yr">연도 <input type="range" id="v3-year-range" min="2026" max="2100" step="1" value="2100" aria-label="3D 장면 연도" /></label>
+      </div>
+      <div class="v3-stage card">
+        <div id="v3-canvas"></div>
+        <div class="v3-hud"><span id="v3-temp">+4.40°C</span><span id="v3-year">2100년</span></div>
+        <div class="v3-warn" id="v3-warn" hidden></div>
+        <div class="v3-hint">🖱 드래그: 회전 · 휠: 확대</div>
+        <div class="v3-src" id="v3-src"></div>
+        <button type="button" class="btn ghost small v3-reset" id="v3-reset">↺ 시점 초기화</button>
+        <div class="v3-loading" id="v3-loading">3D 장면 불러오는 중…</div>
+      </div>
+      <p class="note" id="v3-desc"></p>
     </section>
 
     <!-- MISSIONS -->
     <section id="missions" class="section wrap">
       <div class="section-head">
         <h2>✅ 오늘의 실천 미션</h2>
-        <p>오늘 실천한 항목을 눌러 체크하세요. 실천할수록 2100년 예측 온도가 내려가고, 시뮬레이터 속 빙하가 되살아나요.</p>
+        <p>오늘 실천한 항목을 눌러 체크하세요. 체크하는 즉시 2100년 예측 온도가 내려가고, 시뮬레이터 속 빙하와 자연이 되살아나요!</p>
       </div>
+
+      <!-- LIVE IMPACT STRIP -->
+      <div class="live-impact card" id="live-impact">
+        <div class="li-main">
+          <span class="li-label">실시간 나의 지구 회복도</span>
+          <div class="li-temp">
+            <span class="li-from">+4.40°C</span>
+            <span class="li-arrow">→</span>
+            <b id="li-now">+4.40°C</b>
+            <span class="li-diff" id="li-diff">실천을 시작해 보세요!</span>
+          </div>
+        </div>
+        <div class="li-pills" id="li-pills"></div>
+        <a href="#sim" class="btn ghost small">회복된 빙하 보기 ↑</a>
+      </div>
+
       <div class="day-bar card">
         <div class="day-item">📅 <b id="day-num">1</b>일차</div>
         <div class="day-item">🔥 연속 <b id="streak">0</b>일</div>
@@ -139,22 +230,60 @@
         <div class="day-item">오늘 <b id="today-cnt">0</b>/<span id="mission-total">0</span> 완료</div>
         <button type="button" id="end-day" class="btn primary">오늘 하루 마치기 →</button>
       </div>
+
+      <div class="cat-tabs" id="cat-tabs" role="tablist" aria-label="미션 카테고리"></div>
       <div class="mission-grid" id="mission-grid"></div>
+
       <div class="rule card">
-        <b>🎮 게임 규칙</b>
+        <b>🎮 캠페인 게임 규칙</b>
         <ul>
-          <li>미션 1개를 실천하면 표시된 만큼 CO₂를 줄인 것으로 계산해요. 모두가 나처럼 실천한다고 가정해 <b>1kg = 2100년 예측 온도 −0.03°C</b>로 환산합니다.</li>
-          <li>하루에 미션을 <b>3개 이상</b> 하면 연속 실천일이 늘어나요. 아무것도 하지 않고 하루를 마치면 지구 온도가 <b>+0.08°C</b> 올라가요.</li>
-          <li>퀴즈를 맞히면 '지식 확산 보너스'로 1kg 절감 효과와 30P를 받아요.</li>
+          <li>미션 1개를 실천하면 표시된 만큼 CO₂를 줄인 것으로 계산해요. 전 세계 시민이 나처럼 꾸준히 실천한다고 가정해 <b>1kg = 2100년 예측 온도 −0.09°C</b>로 캠페인 효과를 환산합니다.</li>
+          <li>하루에 미션을 <b>3개 이상</b> 완료하면 연속 실천일이 쌓여요. 아무것도 하지 않고 하루를 마치면 지구 온도가 <b>+0.08°C</b> 올라가요.</li>
+          <li>기후 퀴즈를 맞히면 <b>1kg 절감 + 30P</b>, 캠페인 실천 서약을 완료하면 <b>1.5kg 절감 + 50P</b> 보너스를 받아요.</li>
         </ul>
+      </div>
+    </section>
+
+    <!-- CAMPAIGN PLEDGE & CERTIFICATE -->
+    <section id="campaign" class="section wrap">
+      <div class="section-head">
+        <h2>✍️ 나의 기후 실천 서약 &amp; 캠페인 인증서</h2>
+        <p>나만의 실천 다짐을 남기고 1.5°C 캠페인 인증서를 저장하거나 친구들과 공유해 보세요.</p>
+      </div>
+
+      <div class="pledge-layout">
+        <form class="pledge-form card" id="pledge-form">
+          <div class="field">
+            <label for="pledge-name">이름 또는 닉네임</label>
+            <input type="text" id="pledge-name" maxlength="16" placeholder="예: 초록별 지킴이" />
+          </div>
+          <div class="field">
+            <label for="pledge-text">나의 한 줄 기후 실천 다짐</label>
+            <input type="text" id="pledge-text" maxlength="50" placeholder="예: 매일 텀블러를 쓰고 일주일에 두 번 채식할게요!" />
+          </div>
+          <div class="preset-chips" id="pledge-presets" aria-label="추천 다짐"></div>
+          <div class="pledge-actions">
+            <button type="submit" class="btn primary" id="pledge-submit">✍️ 서약하고 인증서 업데이트</button>
+            <button type="button" class="btn ghost" id="cert-download">📥 인증서 PNG 저장</button>
+          </div>
+          <p class="muted small" id="pledge-bonus-note">첫 서약을 완료하면 <b>CO₂ −1.5kg · +50P</b>와 <b>✍️ 기후 서약가</b> 배지를 받아요!</p>
+        </form>
+
+        <div class="cert-wrap card">
+          <canvas id="cert-canvas" width="960" height="540" aria-label="1.5°C 퀘스트 실천 인증서 미리보기"></canvas>
+          <div class="cert-foot">
+            <span class="muted small">미션을 실천할수록 인증서의 지구 온도와 배지가 실시간으로 업데이트돼요.</span>
+            <button type="button" class="btn ghost small" id="cert-share">🔗 기록 공유</button>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- QUIZ -->
     <section id="quiz" class="section wrap">
       <div class="section-head">
-        <h2>🧠 기후 퀴즈</h2>
-        <p>정답을 맞히면 보너스 포인트! 틀려도 해설을 보며 배울 수 있어요.</p>
+        <h2>🧠 기후 위기 퀴즈</h2>
+        <p>빙하·해수면·제트기류·해양 생태계 퀴즈를 풀고 지식 확산 보너스를 받으세요!</p>
       </div>
       <div class="quiz card" id="quiz-box"></div>
     </section>
@@ -162,56 +291,68 @@
     <!-- BADGES -->
     <section id="badges" class="section wrap">
       <div class="section-head">
-        <h2>🏆 나의 배지 & 레벨</h2>
-        <p>실천을 이어가며 배지를 모으고 '지구 수호자'에 도전하세요.</p>
+        <h2>🏆 나의 배지 &amp; 레벨</h2>
+        <p>실천을 이어가며 12개의 배지를 모으고 최고 등급 '지구 수호자'에 도전하세요.</p>
       </div>
       <div class="levels" id="levels"></div>
       <div class="badge-grid" id="badge-grid"></div>
+      <div class="history card" id="history-box" hidden>
+        <h4>📅 최근 실천 기록</h4>
+        <div class="history-list" id="history-list"></div>
+      </div>
     </section>
 
     <!-- LEARN -->
     <section id="learn" class="section wrap">
       <div class="section-head">
-        <h2>📚 알아두면 좋은 기후 사실</h2>
-        <p>시뮬레이터 뒤에 있는 실제 관측과 연구 결과예요.</p>
+        <h2>📚 알아두면 좋은 기후 과학 사실</h2>
+        <p>시뮬레이터 뒤에 있는 실제 위성 관측과 국제 보고서 결과예요.</p>
       </div>
       <div class="learn-grid">
         <article class="card learn">
           <h3>🌡️ 이미 1.5°C에 다가섰어요</h3>
-          <p>세계기상기구(WMO)에 따르면 2024년은 관측 사상 가장 더운 해로, 연평균 기온이 처음으로 산업화 이전보다 약 1.55°C 높았어요. 파리협정은 장기 평균 상승을 1.5°C로 제한하는 것을 목표로 해요.</p>
+          <p>세계기상기구(WMO)에 따르면 2024년은 관측 사상 가장 더운 해로 연평균 기온이 처음으로 산업화 이전보다 약 1.55°C 높았어요. 파리협정은 장기 평균 상승을 1.5°C 이내로 지키는 것을 목표로 해요.</p>
         </article>
         <article class="card learn">
-          <h3>❄️ 북극 해빙의 감소</h3>
-          <p>위성 관측이 시작된 1979년 이후 9월 북극 해빙 면적은 10년마다 약 12~13%씩 줄었어요(NSIDC·NASA). 하얀 얼음이 사라지면 어두운 바다가 햇빛을 더 흡수해 온난화가 가속돼요(알베도 효과).</p>
+          <h3>❄️ 북극 해빙과 알베도 효과</h3>
+          <p>1979년 위성 관측 이후 9월 북극 해빙 면적은 10년마다 약 12~13%씩 줄었어요(NSIDC·NASA). 하얀 얼음이 사라지면 어두운 바다가 햇빛을 더 흡수해 온난화가 가속돼요.</p>
         </article>
         <article class="card learn">
-          <h3>🧊 남극의 빙상 손실</h3>
-          <p>NASA의 GRACE 위성 관측에 따르면 남극은 2002년 이후 매년 약 1,500억 톤의 얼음을 잃고 있어요. '운명의 날 빙하'로 불리는 스웨이츠 빙하가 모두 녹으면 해수면이 약 65cm 오를 수 있어요.</p>
+          <h3>🧊 남극 스웨이츠 '운명의 날 빙하'</h3>
+          <p>NASA GRACE 위성 관측에 따르면 남극은 2002년 이후 매년 약 1,500억 톤의 얼음을 잃고 있어요. 스웨이츠 빙하가 모두 무너지면 해수면이 약 65cm 오르고 주변 빙상까지 불안정해질 수 있어요.</p>
         </article>
         <article class="card learn">
           <h3>🏔️ 아시아의 급수탑, 히말라야</h3>
-          <p>ICIMOD(2023) 보고서에 따르면 힌두쿠시-히말라야 빙하는 2010년대에 이전 10년보다 65% 빠르게 녹았고, 고배출 시나리오에선 2100년까지 부피의 최대 80%를 잃을 수 있어요. 이 빙하에서 시작되는 강에 약 20억 명이 기대어 살아요.</p>
+          <p>ICIMOD(2023) 보고서에 따르면 힌두쿠시-히말라야 빙하는 고배출 시 2100년까지 부피의 최대 80%를 잃을 수 있어요. 단기적으로는 빙하호 붕괴 홍수(GLOF), 장기적으로는 20억 명의 물 부족으로 이어져요.</p>
         </article>
         <article class="card learn">
-          <h3>🌊 해수면 상승</h3>
-          <p>IPCC 6차 보고서는 2100년까지 해수면이 저배출 시 약 0.28~0.55m, 고배출 시 약 0.63~1.01m 상승할 것으로 전망해요. 원인은 육지 빙하·빙상이 녹은 물과 바닷물의 열팽창이에요.</p>
+          <h3>🌊 해수면 상승과 연안 침수</h3>
+          <p>IPCC AR6는 2100년까지 해수면이 저배출 시 0.28~0.55m, 고배출 시 0.63~1.01m(빙상 붕괴 시 더 상승) 오를 것으로 전망해요. 육지 빙하 융해와 바닷물의 열팽창이 주원인이에요.</p>
         </article>
         <article class="card learn">
-          <h3>🙋 개인의 실천이 중요한 이유</h3>
-          <p>개인의 실천은 그 자체로 배출을 줄일 뿐 아니라, 주변 사람들의 행동과 기업·정책의 변화를 이끄는 신호가 돼요. 1.5°C를 지키려면 2030년까지 전 세계 배출량을 2019년 대비 약 43% 줄여야 해요(IPCC).</p>
+          <h3>🔥 제트기류 교란과 폭염·산불</h3>
+          <p>북극이 지구 평균보다 3~4배 빠르게 더워지면 상공의 제트기류가 약해져 크게 굽이쳐요. 그 결과 열돔(극한 폭염), 장기 가뭄, 초대형 산불이 전 세계에서 훨씬 자주 발생해요.</p>
+        </article>
+        <article class="card learn">
+          <h3>🌀 해양 온난화·슈퍼 태풍·산호 백화</h3>
+          <p>지구 온난화 열의 90% 이상을 바다가 흡수해요. 뜨거워진 바다는 태풍에 막대한 에너지를 공급해 극한 호우를 키우고, 1.5°C에서 산호초의 70~90%, 2°C 이상에선 99% 이상이 사라질 위험이 커요.</p>
+        </article>
+        <article class="card learn">
+          <h3>🙋 개인 실천과 캠페인의 힘</h3>
+          <p>개인의 행동은 직접적인 탄소 감축일 뿐 아니라, 주변 사람과 학교·기업·정책을 바꾸는 사회적 티핑포인트가 돼요. 1.5°C를 지키기 위해 지금 당장의 실천과 확산이 중요해요.</p>
         </article>
       </div>
-      <p class="note">출처: IPCC AR6 종합보고서(2023), WMO 지구기후현황(2024), NSIDC, NASA GRACE/GRACE-FO, ICIMOD HI-WISE(2023). 미션의 CO₂ 절감량은 생활 속 실천 효과를 이해하기 위한 근사치예요.</p>
+      <p class="note">출처: IPCC AR6 종합보고서(2023), WMO 지구기후현황(2024), NSIDC, NASA GRACE/GRACE-FO, ICIMOD HI-WISE(2023).</p>
     </section>
   </main>
 
   <footer class="footer wrap">
-    <div>🌏 1.5°C 퀘스트 — 기후위기 교육용 시뮬레이터 & 실천 캠페인</div>
+    <div>🌏 1.5°C 퀘스트 — 기후위기 교육용 시뮬레이터 &amp; 실천 캠페인</div>
     <div class="footer-actions">
       <button type="button" class="btn ghost small" id="share-btn">🔗 내 기록 공유</button>
       <button type="button" class="btn ghost small" id="reset-btn">↺ 처음부터 다시</button>
     </div>
-    <div class="muted small">진행 기록은 이 브라우저에만 저장돼요.</div>
+    <div class="muted small">진행 기록과 서약은 이 브라우저에만 안전하게 저장돼요.</div>
   </footer>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -230,5 +371,12 @@
   <script src="js/data.js"></script>
   <script src="js/scenes.js"></script>
   <script src="js/app.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="js/model3d.js"></script>
 </body>
 </html>

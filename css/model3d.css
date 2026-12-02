@@ -1,0 +1,30 @@
+/* 3D 기후 디오라마 (Tripo 3D 연계) */
+.v3-bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.v3-tabs { display: inline-flex; flex-wrap: wrap; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.v3-tabs button { font: inherit; font-size: .9rem; font-weight: 700; color: var(--muted); background: none; border: 0; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.v3-tabs button.active { background: var(--text); color: #0b1622; }
+.v3-yr { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; max-width: 460px; color: var(--muted); font-size: .88rem; }
+.v3-yr input { flex: 1; accent-color: var(--sky); }
+
+.v3-stage { position: relative; overflow: hidden; padding: 0; }
+#v3-canvas { width: 100%; aspect-ratio: 16 / 8; min-height: 320px; cursor: grab; }
+#v3-canvas:active { cursor: grabbing; }
+#v3-canvas canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; }
+
+.v3-hud { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; align-items: baseline; padding: 6px 14px; border-radius: 999px; background: rgba(7,18,31,.72); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.v3-hud #v3-temp { font-weight: 900; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.v3-hud #v3-year { color: var(--muted); font-size: .85rem; }
+.v3-warn { position: absolute; top: 56px; left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px); padding: 6px 14px; border-radius: 12px; background: #ff5d5d; color: #fff; font-weight: 700; font-size: .86rem; animation: blink 1.4s ease-in-out infinite; }
+.v3-warn[hidden], .v3-loading[hidden] { display: none; }
+.v3-loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,18,31,.55); color: var(--text); font-weight: 700; }
+.v3-src { position: absolute; bottom: 10px; left: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(7,18,31,.72); border: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
+.v3-src b { color: var(--accent); }
+.v3-src a { color: var(--sky); }
+.v3-reset { position: absolute; bottom: 10px; right: 12px; }
+.v3-hint { position: absolute; top: 12px; right: 12px; font-size: .78rem; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: rgba(7,18,31,.6); }
+
+@media (max-width: 760px) {
+  #v3-canvas { aspect-ratio: 4 / 3.4; min-height: 0; }
+  .v3-hint { display: none; }
+  .v3-yr { min-width: 100%; }
+}
