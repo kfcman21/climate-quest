@@ -549,11 +549,11 @@ function init() {
   /* ---------- 장면 4: 해안 도시 침수 & 극한 폭우 ---------- */
   async function buildCoast() {
     const g = new THREE.Group();
-    const island = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.8, 9.5), std(0x5d6c7a, { roughness: 0.85 }));
+    const island = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.8, 9.5), std(0x8a99a6, { roughness: 0.8 }));
     island.position.set(0, 0.1, 0); island.receiveShadow = true; g.add(island);
 
     // 방파제
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(10.7, 0.35, 0.35), std(0x8899a8));
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(10.7, 0.35, 0.35), std(0xb3c2cf));
     wall.position.set(0, 0.6, 4.75); g.add(wall);
 
     const city = await getModel('city', 8.6, fallbackCity);
@@ -577,7 +577,9 @@ function init() {
       update(s) {
         // 해수면 상승 (0.0 → 2.15까지 올라 도시 저층부 침수)
         water.position.y = lerp(0.05, 2.25, s);
-        water.material.color.copy(col(0x308bc2, 0x164266, s));
+        // 침수돼도 화면이 너무 어둡지 않게: 밝은 청록 → 탁한 하늘색, 약간 투명하게 해서 잠긴 건물이 보이도록
+        water.material.color.copy(col(0x3a9bd1, 0x3f86b3, s));
+        water.material.opacity = lerp(0.9, 0.78, s);
         water.userData.amp = lerp(0.04, 0.16, s);
         rain.material.opacity = clamp((s - 0.35) * 1.4, 0, 0.85);
       },
@@ -867,12 +869,14 @@ function init() {
     if (!cur) return;
     cur.update(s);
     const skyCool = curKey === 'coast' ? 0x7bc2ea : 0x9fd3f5;
-    const skyHot = curKey === 'wildfire' ? 0xb54828 : curKey === 'coast' ? 0x354659 : 0xe39a74;
+    const skyHot = curKey === 'wildfire' ? 0xb54828 : curKey === 'coast' ? 0x9fb3c6 : 0xe39a74;
     scene.background = col(skyCool, skyHot, s);
     scene.fog.color.copy(scene.background);
     sun.color.copy(col(0xffffff, curKey === 'wildfire' ? 0xff8040 : 0xffb27a, s));
-    sun.intensity = curKey === 'coast' ? lerp(2.2, 1.35, s) : lerp(2.2, 2.9, s);
-    hemi.color.copy(col(0xdff2ff, curKey === 'coast' ? 0x5c7288 : 0xffd8b8, s));
+    sun.intensity = curKey === 'coast' ? lerp(2.3, 2.1, s) : lerp(2.2, 2.9, s);
+    hemi.intensity = curKey === 'coast' ? 1.35 : 0.95;
+    renderer.toneMappingExposure = curKey === 'coast' ? 1.2 : 1.05;
+    hemi.color.copy(col(0xdff2ff, curKey === 'coast' ? 0xc6d4e1 : 0xffd8b8, s));
     sunBall.material.color.copy(col(0xfff3c4, 0xff5e26, s));
     sunBall.scale.setScalar(lerp(1, 1.85, s));
     sunBall.visible = !(curKey === 'coast' && s > 0.65);
