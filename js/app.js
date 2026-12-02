@@ -326,19 +326,21 @@
   }
 
   function renderChart() {
-    const x0 = 44, x1 = 624, y0 = 196, y1 = 14, tMin = 1, tMax = 5;
+    const narrow = $('chart').clientWidth < 520; // 모바일: 축소 표시되는 만큼 글자를 키움
+    const fs = narrow ? 20 : 11, fsB = narrow ? 21 : 12;
+    const x0 = narrow ? 70 : 44, x1 = narrow ? 600 : 624, y0 = narrow ? 186 : 196, y1 = 20, tMin = 1, tMax = 5;
     const X = (y) => x0 + (x1 - x0) * prog(y);
     const Y = (t) => y0 - (y0 - y1) * ((t - tMin) / (tMax - tMin));
     let g = '';
     [1, 2, 3, 4, 5].forEach((t) => {
       g += `<line x1="${x0}" x2="${x1}" y1="${Y(t)}" y2="${Y(t)}" stroke="rgba(148,190,230,.12)"/>`;
-      g += `<text x="${x0 - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="#9bb2c8">+${t}°C</text>`;
+      g += `<text x="${x0 - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="${fs}" fill="#9bb2c8">+${t}°C</text>`;
     });
     [2026, 2040, 2060, 2080, 2100].forEach((y) => {
-      g += `<text x="${X(y)}" y="${y0 + 20}" text-anchor="middle" font-size="11" fill="#9bb2c8">${y}</text>`;
+      g += `<text x="${X(y)}" y="${y0 + 20}" text-anchor="middle" font-size="${fs}" fill="#9bb2c8">${y}</text>`;
     });
     g += `<line x1="${x0}" x2="${x1}" y1="${Y(1.5)}" y2="${Y(1.5)}" stroke="#8fd6ff" stroke-width="1.5" stroke-dasharray="2 4"/>`;
-    g += `<text x="${x1}" y="${Y(1.5) - 6}" text-anchor="end" font-size="11" fill="#8fd6ff">1.5°C 목표선</text>`;
+    g += `<text x="${x1}" y="${Y(1.5) - 6}" text-anchor="end" font-size="${fs}" fill="#8fd6ff">1.5°C 목표선</text>`;
 
     const line = (P) => {
       let d = '';
@@ -354,9 +356,9 @@
     if (ui.scn === 'goal') {
       g += `<path d="${line(C.GOAL)}" stroke="#4cc9f0" stroke-width="3" fill="none"/>`;
     }
-    g += `<text x="${x1 - 4}" y="${Y(C.BASE) - 8}" text-anchor="end" font-size="12" font-weight="700" fill="#ff5d5d">+${C.BASE}°C</text>`;
+    g += `<text x="${x1 - 4}" y="${Y(C.BASE) - 8}" text-anchor="end" font-size="${fsB}" font-weight="700" fill="#ff5d5d">+${C.BASE}°C</text>`;
     if (Math.abs(C.BASE - Pm) > 0.2) {
-      g += `<text x="${x1 - 4}" y="${Y(Pm) + 16}" text-anchor="end" font-size="12" font-weight="700" fill="#3ddc97">+${fmt(Pm, 2)}°C</text>`;
+      g += `<text x="${x1 - 4}" y="${Y(Pm) + 16}" text-anchor="end" font-size="${fsB}" font-weight="700" fill="#3ddc97">+${fmt(Pm, 2)}°C</text>`;
     }
     const P = activeProj(), T = tempAt(ui.year, P);
     g += `<line x1="${X(ui.year)}" x2="${X(ui.year)}" y1="${y1}" y2="${y0}" stroke="rgba(233,242,250,.45)" stroke-dasharray="3 3"/>`;
@@ -699,6 +701,14 @@
       toast('📥 실천 인증서 이미지를 저장했어요!', 'good');
     });
     $('cert-share').addEventListener('click', share);
+    $('cert-canvas').addEventListener('click', () => {
+      renderCertificate();
+      const src = $('cert-canvas').toDataURL('image/png');
+      openModal('📜', '인증서 크게 보기',
+        `<div class="cert-zoom"><img src="${src}" alt="1.5°C 퀘스트 실천 인증서" /></div>
+         <p class="muted small cert-zoom-hint">휴대폰에서는 좌우로 밀어서 보거나 가로 화면으로 돌려 보세요.</p>`,
+        [['닫기', 'ghost', closeModal]]);
+    });
   }
 
   function roundRect(ctx, x, y, w, h, r) {
