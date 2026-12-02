@@ -400,7 +400,7 @@ function init() {
           m.visible = k > 0.03;
           m.scale.set(Math.max(k, 0.03), 0.5 + 0.5 * k, Math.max(k, 0.03));
         });
-        water.material.color.copy(col(0x2f78a8, 0x103552, s));
+        water.material.color.copy(col(0x3a8cc0, 0x2f78a6, s));
         water.userData.amp = lerp(0.05, 0.12, s);
         mainBaseY = 0.1 + 0.23 * (0.5 + 0.5 * Math.max(0.42, 1 - s * 0.62));
         snow.material.opacity = clamp((0.55 - s) * 1.6, 0, 0.82);
@@ -472,7 +472,7 @@ function init() {
           const span = Math.max(1, L - 1.6);
           p.position.set(x0 + 0.8 + ((i * 0.37) % 1) * span, 1.1, -3.4 + (i % 5) * 1.6);
         });
-        water.material.color.copy(col(0x2c6f9c, 0x153a5a, s));
+        water.material.color.copy(col(0x3888bb, 0x3277a3, s));
         water.userData.amp = lerp(0.05, 0.11, s);
         snow.material.opacity = clamp((0.55 - s) * 1.6, 0, 0.82);
       },

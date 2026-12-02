@@ -400,6 +400,7 @@
     Sc.coast.update($('scene-coast'), m.s, m);
     Sc.wildfire.update($('scene-wildfire'), m.s, m);
     Sc.storm.update($('scene-storm'), m.s, m);
+    apply3d(m.s);
 
     const set = (id, v, txt, col) => {
       $('m-' + id).textContent = txt;
@@ -428,6 +429,54 @@
     db.style.border = `1px solid ${dCol}66`;
 
     renderChart();
+  }
+
+  /* ---------- 3D 캡처 장면 (Tripo 3D 디오라마를 연도별 4단계로 캡처해 카드에 반영) ---------- */
+  const IMG3D_VER = '20261202c';
+  const SCENES_3D = ['arctic', 'antarctic', 'himalaya', 'coast', 'wildfire'];
+  const LEVELS_3D = 4;
+  ui.view3d = localStorage.getItem('cq-view3d') !== '0';
+  const img3d = (k, i) => `img/3d/${k}-${i}.jpg?v=${IMG3D_VER}`;
+  function init3dScenes() {
+    SCENES_3D.forEach((k) => {
+      const el = $('scene-' + k);
+      if (!el || el.querySelector('.s3d')) return;
+      const a = document.createElement('img'), b = document.createElement('img');
+      a.className = 's3d s3d-a'; b.className = 's3d s3d-b';
+      a.alt = ''; b.alt = ''; a.decoding = b.decoding = 'async';
+      a.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-hidden', 'true');
+      el.prepend(b); el.prepend(a);
+      const tag = document.createElement('span');
+      tag.className = 's3d-badge'; tag.textContent = '🧊 3D';
+      el.appendChild(tag);
+      for (let i = 0; i < LEVELS_3D; i++) { const p = new Image(); p.src = img3d(k, i); }
+    });
+    const btn = $('view-mode');
+    if (btn) btn.addEventListener('click', () => {
+      ui.view3d = !ui.view3d;
+      try { localStorage.setItem('cq-view3d', ui.view3d ? '1' : '0'); } catch (e) {}
+      renderSim();
+    });
+  }
+  function apply3d(s) {
+    const pos = clamp(s) * (LEVELS_3D - 1);
+    const lo = Math.floor(pos), hi = Math.min(LEVELS_3D - 1, lo + 1), frac = pos - lo;
+    SCENES_3D.forEach((k) => {
+      const el = $('scene-' + k);
+      if (!el) return;
+      el.classList.toggle('mode3d', ui.view3d);
+      const a = el.querySelector('.s3d-a'), b = el.querySelector('.s3d-b');
+      if (!a || !ui.view3d) return;
+      const sa = img3d(k, lo), sb = img3d(k, hi);
+      if (a.getAttribute('src') !== sa) a.setAttribute('src', sa);
+      if (b.getAttribute('src') !== sb) b.setAttribute('src', sb);
+      b.style.opacity = frac.toFixed(3);
+    });
+    const btn = $('view-mode');
+    if (btn) {
+      btn.textContent = ui.view3d ? '🎨 일러스트로 보기' : '🧊 3D 장면으로 보기';
+      btn.setAttribute('aria-pressed', ui.view3d ? 'true' : 'false');
+    }
   }
 
   function renderLiveImpact() {
@@ -1040,6 +1089,7 @@
   window.Scenes.coast.init($('scene-coast'));
   window.Scenes.wildfire.init($('scene-wildfire'));
   window.Scenes.storm.init($('scene-storm'));
+  init3dScenes();
   initPledgeUI();
   render();
   void lerp;
