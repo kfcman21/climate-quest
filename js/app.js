@@ -1,4 +1,5 @@
-/* 1.5°C 퀘스트 — 게임 상태, 기후 모델, 6대 자연 현상, 캠페인 서약 & 인증서 */
+/* 1.5°C 퀘스트 — 게임 상태, 기후 모델, 6대 자연 현상,
+ * 실천 퀘스트(다짐 → 실행 방법·계획 → 미션 퀴즈 → 인증서 발급) */
 (function () {
   const { clamp, lerp, mix } = window.Scenes;
   const MISSIONS = window.MISSIONS;
@@ -6,6 +7,9 @@
   const LEVELS = window.LEVELS;
   const QUIZ = window.QUIZ;
   const PLEDGE_PRESETS = window.PLEDGE_PRESETS;
+  const PLAN_FREQ = window.PLAN_FREQ;
+  const PLAN_WHERE = window.PLAN_WHERE;
+  const MIN_PICKS = 3;
 
   /* ---------- 모델 상수 ---------- */
   const C = {
@@ -13,41 +17,40 @@
     GOAL: 1.5,      // 파리협정 목표
     NOW: 1.4,       // 2026년 장기 평균 상승 추정
     Y0: 2026, Y1: 2100,
-    FACTOR: 0.09,   // 1kg 절감 → 2100년 예측 −0.09°C (전 세계 동참 캠페인 환산)
-    PENALTY: 0.08,  // 실천 없이 하루를 마치면 +0.08°C
+    FACTOR: 0.0012, // 1년 환산 1kg 절감 → 2100년 예측 −0.0012°C (전 세계 동참 캠페인 환산, 100kg = −0.12°C)
     MAX: 5.0,
-    QUIZ_KG: 1.0, QUIZ_PT: 30,
-    PLEDGE_KG: 1.5, PLEDGE_PT: 50,
+    QUIZ_KG: 20, QUIZ_PT: 30,
+    PLEDGE_PT: 50, PLAN_PT: 30, MISSION_PT: 50, CERT_PT: 100,
     TREE_KG: 6.6    // 소나무 1그루 연간 CO₂ 흡수량 (국립산림과학원, 약 6.6kg)
   };
-  const KEY = 'climate-quest-v2';
+  const KEY = 'climate-quest-v3';
 
   /* ---------- 상태 ---------- */
   const fresh = () => ({
-    saved: 0,
     quizKg: 0,
-    pledgeKg: 0,
-    penalty: 0,
-    day: 1,
-    streak: 0,
-    today: {},
-    counts: {},
+    picks: [],          // 다짐한 미션 id
+    plan: {},           // id → { freq, where }
+    planned: false,     // 실행 계획 확정 여부
+    planEver: false,
+    passed: {},         // id → 통과 날짜 문자열
+    tries: {},          // id → 도전 횟수
+    cert: null,         // { no, date, count }
     quiz: {},
     quizGranted: {},
     badges: [],
     goalShown: false,
-    pledge: { name: '', text: '', signed: false },
-    history: []
+    pledge: { name: '', text: '', signed: false }
   });
 
   function load() {
     try {
-      const raw = localStorage.getItem(KEY) || localStorage.getItem('climate-quest-v1');
+      const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         const st = Object.assign(fresh(), parsed);
         st.pledge = Object.assign(fresh().pledge, parsed.pledge || {});
-        if (!Array.isArray(st.history)) st.history = [];
+        if (!Array.isArray(st.picks)) st.picks = [];
+        st.picks = st.picks.filter((id) => MISSIONS.some((m) => m.id === id));
         return st;
       }
     } catch (e) {}
@@ -56,14 +59,27 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   let S = load();
-  const ui = { scn: 'mine', year: 2100, playing: false, cat: 'all', quizIdx: null, quizPicked: null };
+  const ui = {
+    scn: 'mine', year: 2100, playing: false, cat: 'all', quizIdx: null, quizPicked: null,
+    mqId: null, mqIdx: 0, mqPicked: null, mqOk: 0, mqDone: false
+  };
 
-  const totalKg = () => S.saved + S.quizKg + S.pledgeKg;
-  const proj = () => clamp(C.BASE + S.penalty - totalKg() * C.FACTOR, C.GOAL, C.MAX);
+  const mById = (id) => MISSIONS.find((x) => x.id === id);
+  const planOf = (id) => S.plan[id] || { freq: 'w3', where: PLAN_WHERE[0] };
+  const freqOf = (id) => PLAN_FREQ.find((f) => f.id === planOf(id).freq) || PLAN_FREQ[1];
+  const yearKg = (id) => { const m = mById(id); return m ? m.kg * freqOf(id).perYear : 0; };
+  const passedIds = () => Object.keys(S.passed).filter((id) => mById(id));
+  const missionKg = () => passedIds().reduce((a, id) => a + yearKg(id), 0);
+  const totalKg = () => missionKg() + S.quizKg;
+  const proj = () => clamp(C.BASE - totalKg() * C.FACTOR, C.GOAL, C.MAX);
+  const allPassed = () => S.picks.length >= MIN_PICKS && S.picks.every((id) => S.passed[id]);
   const points = () =>
-    Math.round(S.saved * 12) +
+    passedIds().length * C.MISSION_PT +
     Object.keys(S.quizGranted).length * C.QUIZ_PT +
-    (S.pledge.signed ? C.PLEDGE_PT : 0);
+    (S.pledge.signed ? C.PLEDGE_PT : 0) +
+    (S.planEver ? C.PLAN_PT : 0) +
+    (S.cert ? C.CERT_PT : 0);
+  const curStep = () => !S.pledge.signed ? 1 : !S.planned ? 2 : !allPassed() ? 3 : 4;
   const levelIdx = (p) => { let i = 0; LEVELS.forEach((l, k) => { if (p >= l.min) i = k; }); return i; };
 
   /* ---------- 기후 모델 (교육용 단순화) ---------- */
@@ -115,14 +131,14 @@
 
   /* ---------- 배지 (12종) ---------- */
   const BADGES = [
-    { id: 'first', icon: '🌱', name: '첫 걸음', desc: '첫 실천 미션 완료', test: () => S.saved > 0 },
-    { id: 'pledge', icon: '✍️', name: '기후 서약가', desc: '나의 기후 실천 서약 완료', test: () => S.pledge.signed },
-    { id: 'fullday', icon: '🌟', name: '알찬 하루', desc: '하루에 미션 6개 이상 완료', test: () => Object.keys(S.today).length >= 6 },
-    { id: 'streak3', icon: '🔥', name: '3일 연속', desc: '3일 연속 하루 미션 3개 이상', test: () => S.streak >= 3 },
-    { id: 'streak7', icon: '🏅', name: '일주일 챌린지', desc: '7일 연속 하루 미션 3개 이상', test: () => S.streak >= 7 },
-    { id: 'transit', icon: '🚌', name: '대중교통 마스터', desc: '대중교통·자전거 이용 3회', test: () => (S.counts.transit || 0) >= 3 },
-    { id: 'veggie', icon: '🥦', name: '채식 챌린저', desc: '고기 없는 한 끼 3회', test: () => (S.counts.veggie || 0) >= 3 },
-    { id: 'spreader', icon: '📢', name: '캠페인 확산가', desc: '기후 소식 공유·플로깅 합산 3회', test: () => ((S.counts.share || 0) + (S.counts.plogging || 0)) >= 3 },
+    { id: 'pledge', icon: '✍️', name: '기후 서약가', desc: 'STEP 1 실천 다짐 완료', test: () => S.pledge.signed },
+    { id: 'planner', icon: '🗺️', name: '실행 계획가', desc: 'STEP 2 실행 계획 확정', test: () => S.planned },
+    { id: 'first', icon: '🌱', name: '첫 미션 수행', desc: '미션 퀴즈 1개 통과', test: () => passedIds().length >= 1 },
+    { id: 'three', icon: '🌟', name: '실천 3관왕', desc: '미션 퀴즈 3개 통과', test: () => passedIds().length >= 3 },
+    { id: 'cert', icon: '📜', name: '인증서 발급', desc: 'STEP 4 실천 인증서 발급', test: () => !!S.cert },
+    { id: 'energy', icon: '⚡', name: '에너지 마스터', desc: '이동·에너지 미션 5개 모두 통과', test: () => MISSIONS.filter((m) => m.cat === 'energy').every((m) => S.passed[m.id]) },
+    { id: 'food', icon: '🥦', name: '식생활 마스터', desc: '식생활·소비 미션 4개 모두 통과', test: () => MISSIONS.filter((m) => m.cat === 'food').every((m) => S.passed[m.id]) },
+    { id: 'spreader', icon: '📢', name: '캠페인 확산가', desc: '캠페인·확산 미션 3개 모두 통과', test: () => MISSIONS.filter((m) => m.cat === 'campaign').every((m) => S.passed[m.id]) },
     { id: 'quiz', icon: '🎓', name: '기후 박사', desc: '퀴즈 전 문항 정답', test: () => QUIZ.every((q) => S.quizGranted[q.id]) },
     { id: 'arctic', icon: '🐻‍❄️', name: '북극곰의 친구', desc: '2100년 예측 2.8°C 이하 — 북극 해빙 지키기', test: () => proj() <= 2.8 },
     { id: 'glacier', icon: '🏔️', name: '빙하·산림 수호자', desc: '2100년 예측 2.0°C 이하 — 히말라야·산림 회복', test: () => proj() <= 2.0 },
@@ -155,52 +171,103 @@
     render();
   }
 
-  function toggleMission(id, btn) {
-    const m = MISSIONS.find((x) => x.id === id);
-    if (!m) return;
-    const prev = points();
-    if (S.today[id]) {
-      delete S.today[id];
-      S.saved = Math.max(0, S.saved - m.kg);
-      S.counts[id] = Math.max(0, (S.counts[id] || 1) - 1);
+  /* ---------- 실천 퀘스트 ---------- */
+  const todayStr = () => new Date().toLocaleDateString('ko-KR');
+
+  function togglePick(id, btn) {
+    const i = S.picks.indexOf(id);
+    if (i >= 0) {
+      if (S.passed[id]) { toast('이미 수행 완료한 미션은 다짐에서 뺄 수 없어요 ✅'); return; }
+      S.picks.splice(i, 1);
     } else {
-      S.today[id] = true;
-      S.saved += m.kg;
-      S.counts[id] = (S.counts[id] || 0) + 1;
-      toast(`${m.icon} ${m.title} · CO₂ −${m.kg}kg · 지구 온도 −${fmt(m.kg * C.FACTOR, 2)}°C`, 'good');
+      S.picks.push(id);
+      if (!S.plan[id]) S.plan[id] = { freq: 'w3', where: PLAN_WHERE[0] };
       if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
     }
-    S.saved = Math.round(S.saved * 100) / 100;
-    afterChange(prev);
+    // 다짐한 뒤 미션을 바꾸면 계획을 다시 확인
+    S.planned = S.planned && S.picks.every((p) => S.plan[p] && S.plan[p].ok);
+    save();
+    render();
   }
 
-  function endDay() {
-    const ids = Object.keys(S.today);
-    const n = ids.length;
-    const todayKg = ids.reduce((a, id) => {
-      const m = MISSIONS.find((x) => x.id === id);
-      return a + (m ? m.kg : 0);
-    }, 0);
-    const prev = points();
-
-    if (n === 0) {
-      S.penalty = Math.round((S.penalty + C.PENALTY) * 100) / 100;
-      S.streak = 0;
-      toast(`🔥 실천 없이 하루가 지나 지구 온도가 +${C.PENALTY}°C 올랐어요`, 'bad');
-    } else if (n >= 3) {
-      S.streak += 1;
-      toast(`✅ ${S.day}일차 완료! 미션 ${n}개 · 연속 ${S.streak}일`, 'good');
-    } else {
-      S.streak = 0;
-      toast(`${S.day}일차 완료! 내일은 미션 3개 이상 도전해 연속 기록을 쌓아 보세요`, '');
+  function submitPledge() {
+    if (S.picks.length < MIN_PICKS) {
+      toast(`🙋 다짐할 미션을 ${MIN_PICKS}개 이상 골라 주세요 (지금 ${S.picks.length}개)`, 'bad');
+      $('mission-grid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
     }
+    const name = $('pledge-name').value.trim() || '지구 지킴이';
+    const text = $('pledge-text').value.trim() ||
+      S.picks.slice(0, 2).map((id) => mById(id).title).join('·') + ' 실천을 꼭 지키겠습니다';
+    const first = !S.pledge.signed;
+    const prev = points();
+    S.pledge = { name, text, signed: true };
+    $('pledge-text').value = text;
+    if (first) { toast(`✍️ 실천 다짐 완료! +${C.PLEDGE_PT}P · 이제 실행 방법을 익혀요`, 'gold'); confetti(); }
+    else toast('✍️ 다짐을 업데이트했어요!', 'good');
+    afterChange(prev);
+    setTimeout(() => $('plan').scrollIntoView({ behavior: 'smooth' }), 250);
+  }
 
-    S.history.unshift({ day: S.day, cnt: n, kg: Math.round(todayKg * 10) / 10, temp: Math.round(proj() * 100) / 100 });
-    if (S.history.length > 10) S.history.length = 10;
+  function submitPlan() {
+    if (!S.pledge.signed) return;
+    const prev = points();
+    S.picks.forEach((id) => { S.plan[id] = Object.assign(planOf(id), { ok: true }); });
+    const first = !S.planned;
+    S.planned = true;
+    S.planEver = true;
+    toast(first ? `🗺️ 실행 계획 확정! +${C.PLAN_PT}P · 미션 퀴즈로 수행해 보세요` : '🗺️ 실행 계획을 업데이트했어요', 'good');
+    if (!ui.mqId || !S.picks.includes(ui.mqId) || S.passed[ui.mqId]) selectMq(S.picks.find((id) => !S.passed[id]) || S.picks[0], false);
+    afterChange(prev);
+    setTimeout(() => $('mission-quiz').scrollIntoView({ behavior: 'smooth' }), 250);
+  }
 
-    checkBadges();
-    S.day += 1;
-    S.today = {};
+  function selectMq(id, rerender = true) {
+    ui.mqId = id; ui.mqIdx = 0; ui.mqPicked = null; ui.mqOk = 0; ui.mqDone = false;
+    if (rerender) renderMissionQuiz();
+  }
+
+  function answerMq(i) {
+    const m = mById(ui.mqId);
+    const q = m.quiz[ui.mqIdx];
+    ui.mqPicked = i;
+    if (i === q.a) ui.mqOk += 1;
+    renderMissionQuiz();
+  }
+
+  function nextMq() {
+    const m = mById(ui.mqId);
+    if (ui.mqIdx + 1 < m.quiz.length) {
+      ui.mqIdx += 1; ui.mqPicked = null;
+      renderMissionQuiz();
+      return;
+    }
+    ui.mqDone = true;
+    S.tries[m.id] = (S.tries[m.id] || 0) + 1;
+    if (ui.mqOk === m.quiz.length) {
+      const prev = points();
+      if (!S.passed[m.id]) {
+        S.passed[m.id] = todayStr();
+        toast(`${m.icon} ${m.title} 미션 수행 완료! +${C.MISSION_PT}P · 1년 CO₂ −${fmt(yearKg(m.id), 0)}kg`, 'gold');
+        confetti();
+      }
+      if (allPassed() && !S.cert) setTimeout(() => toast('📜 다짐한 미션을 모두 수행했어요! STEP 4에서 인증서를 발급받으세요', 'gold'), 900);
+      afterChange(prev);
+    } else {
+      save();
+      renderMissionQuiz();
+    }
+  }
+
+  function issueCert() {
+    if (!allPassed()) { toast('🔒 다짐한 미션의 퀴즈를 모두 통과해야 발급돼요', 'bad'); return; }
+    const prev = points();
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const reissue = !!S.cert;
+    S.cert = { no: `CQ-${ymd}-${String(Math.floor(1000 + Math.random() * 9000))}`, date: todayStr(), count: S.picks.length };
+    toast(reissue ? '📜 인증서를 새 기록으로 다시 발급했어요!' : `📜 실천 인증서 발급 완료! +${C.CERT_PT}P`, 'gold');
+    confetti(); setTimeout(confetti, 500);
     afterChange(prev);
   }
 
@@ -248,7 +315,7 @@
     $('level-chip').textContent = `${L.icon} ${L.name} · ${pts.toLocaleString()}P`;
     $('st-kg').textContent = fmt(totalKg(), 1);
     $('st-pt').textContent = pts.toLocaleString();
-    $('st-streak').textContent = S.streak;
+    $('st-pass').textContent = passedIds().length;
     $('st-tree').textContent = fmt(totalKg() / C.TREE_KG, 1);
   }
 
@@ -372,8 +439,8 @@
     $('li-diff').textContent = P <= 1.505
       ? '🎉 1.5°C 목표 달성! 기후 위기 해소'
       : drop > 0.005
-        ? `↓ ${fmt(drop, 2)}°C 낮췄어요!`
-        : '아래 미션을 눌러 지구를 식혀 보세요!';
+        ? `↓ ${fmt(drop, 2)}°C 낮췄어요! (수행 완료 미션 ${passedIds().length}개)`
+        : '다짐한 미션의 퀴즈를 통과해 지구를 식혀 보세요!';
 
     const m = metrics(2100, P);
     const items = [
@@ -406,34 +473,146 @@
         renderMissionCards();
       });
     }
-
+    renderStepper();
     renderMissionCards();
+    renderPlan();
+    renderMissionQuiz();
+  }
 
-    const todayKg = Object.keys(S.today).reduce((a, id) => {
-      const m = MISSIONS.find((x) => x.id === id);
-      return a + (m ? m.kg : 0);
-    }, 0);
-    $('day-num').textContent = S.day;
-    $('streak').textContent = S.streak;
-    $('today-kg').textContent = fmt(todayKg, 1);
-    $('today-cnt').textContent = Object.keys(S.today).length;
-    $('mission-total').textContent = MISSIONS.length;
+  function setStatus(id, txt, kind) {
+    const el = $(id);
+    el.textContent = txt;
+    el.className = 'qstatus ' + (kind || '');
+  }
+
+  function renderStepper() {
+    const cur = curStep();
+    const done = [S.pledge.signed, S.planned, allPassed(), !!S.cert];
+    document.querySelectorAll('#stepper a').forEach((a) => {
+      const n = +a.dataset.step;
+      a.classList.toggle('done', done[n - 1]);
+      a.classList.toggle('cur', n === cur && !done[n - 1]);
+      a.classList.toggle('locked', n > cur);
+      if (n === cur) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
+    });
+    setStatus('s1-status', S.pledge.signed ? '✓ 다짐 완료' : '진행 중', S.pledge.signed ? 'done' : 'cur');
+    setStatus('s2-status', S.planned ? '✓ 계획 확정' : S.pledge.signed ? '진행 중' : '잠김', S.planned ? 'done' : S.pledge.signed ? 'cur' : 'lock');
+    const np = S.picks.filter((id) => S.passed[id]).length;
+    setStatus('s3-status', allPassed() ? '✓ 모든 미션 수행' : S.planned ? `${np}/${S.picks.length} 수행` : '잠김', allPassed() ? 'done' : S.planned ? 'cur' : 'lock');
+    setStatus('s4-status', S.cert ? '✓ 발급 완료' : allPassed() ? '발급 가능' : '잠김', S.cert ? 'done' : allPassed() ? 'cur' : 'lock');
+    $('step1').classList.toggle('is-done', S.pledge.signed);
+    $('plan').classList.toggle('locked', !S.pledge.signed);
+    $('mission-quiz').classList.toggle('locked', !S.planned);
+    $('step4').classList.toggle('locked', !allPassed());
+    $('s2-lock').hidden = S.pledge.signed;
+    $('s3-lock').hidden = S.planned;
+    $('pledge-submit').textContent = S.pledge.signed ? '✍️ 다짐 업데이트하기' : '✍️ 다짐하고 실행 방법 보기 →';
+    $('pledge-bonus-note').innerHTML = S.pledge.signed
+      ? '✅ 다짐 완료! 미션을 더 추가하면 STEP 2·3에서 계획과 퀴즈를 이어서 진행해요.'
+      : `첫 다짐을 완료하면 <b>+${C.PLEDGE_PT}P</b>와 <b>✍️ 기후 서약가</b> 배지를 받아요!`;
   }
 
   function renderMissionCards() {
     const grid = $('mission-grid');
     const list = ui.cat === 'all' ? MISSIONS : MISSIONS.filter((m) => m.cat === ui.cat);
-    grid.innerHTML = list.map((m) => `
-      <button type="button" class="mission" data-id="${m.id}" aria-pressed="${S.today[m.id] ? 'true' : 'false'}">
+    grid.innerHTML = list.map((m) => {
+      const on = S.picks.includes(m.id), ok = !!S.passed[m.id];
+      return `
+      <button type="button" class="mission ${ok ? 'passed' : ''}" data-id="${m.id}" aria-pressed="${on ? 'true' : 'false'}">
         <span class="mi" aria-hidden="true">${m.icon}</span>
         <span class="mt">${m.title}</span>
         <span class="md">${m.desc}</span>
-        <span class="mk">CO₂ −${m.kg}kg<span class="cnt">누적 ${S.counts[m.id] || 0}회</span></span>
+        <span class="mk">CO₂ −${m.kg}kg / 1회<span class="cnt">${ok ? '✅ 수행 완료' : on ? '✍️ 다짐함' : '다짐하기'}</span></span>
         <span class="check" aria-hidden="true">✓</span>
-      </button>`).join('');
+      </button>`;
+    }).join('');
+    const n = S.picks.length;
+    const pc = $('pick-count');
+    pc.textContent = n >= MIN_PICKS ? `${n}개 선택 ✓` : `${n}개 선택 (${MIN_PICKS}개 이상)`;
+    pc.classList.toggle('ok', n >= MIN_PICKS);
   }
 
-  /* ---------- 캠페인 서약 & 인증서 캔버스 ---------- */
+  function renderPlan() {
+    const grid = $('plan-grid');
+    if (!S.pledge.signed) { grid.innerHTML = ''; $('s2-actions').hidden = true; return; }
+    $('s2-actions').hidden = false;
+    grid.innerHTML = S.picks.map((id) => {
+      const m = mById(id), p = planOf(id);
+      return `
+      <article class="plan-card ${S.passed[id] ? 'passed' : ''}" data-id="${id}">
+        <div class="pc-head"><span class="pc-icon" aria-hidden="true">${m.icon}</span><b>${m.title}</b>${S.passed[id] ? '<span class="pc-tag">✅ 수행 완료</span>' : ''}</div>
+        <p class="pc-why">💡 왜? ${m.desc}</p>
+        <div class="pc-how-t">🛠️ 이렇게 실행해요</div>
+        <ol class="pc-how">${m.how.map((h) => `<li>${h}</li>`).join('')}</ol>
+        <div class="pc-sel">
+          <label>얼마나 자주?
+            <select data-k="freq" data-id="${id}">${PLAN_FREQ.map((f) => `<option value="${f.id}" ${f.id === p.freq ? 'selected' : ''}>${f.label}</option>`).join('')}</select>
+          </label>
+          <label>어디에서?
+            <select data-k="where" data-id="${id}">${PLAN_WHERE.map((w) => `<option ${w === p.where ? 'selected' : ''}>${w}</option>`).join('')}</select>
+          </label>
+        </div>
+        <div class="pc-kg">1년 동안 지키면 CO₂ 약 <b>${fmt(yearKg(id), 0)}kg</b> 절감 · 소나무 ${fmt(yearKg(id) / C.TREE_KG, 0)}그루 효과</div>
+      </article>`;
+    }).join('');
+    const sum = S.picks.reduce((a, id) => a + yearKg(id), 0);
+    $('plan-total').innerHTML = `계획대로 1년 실천하면 CO₂ <b>${fmt(sum, 0)}kg</b> 절감 · 2100년 지구 온도 약 <b>−${fmt(sum * C.FACTOR, 2)}°C</b>`;
+    $('plan-submit').textContent = S.planned ? '🗺️ 계획 업데이트하기' : '🗺️ 실행 계획 확정하고 미션 퀴즈 풀기 →';
+  }
+
+  function renderMissionQuiz() {
+    const list = $('mq-list'), box = $('mq-box');
+    if (!S.planned) { list.innerHTML = ''; box.innerHTML = ''; $('mq-layout').hidden = true; return; }
+    $('mq-layout').hidden = false;
+    if (!ui.mqId || !S.picks.includes(ui.mqId)) selectMq(S.picks.find((id) => !S.passed[id]) || S.picks[0], false);
+    list.innerHTML = S.picks.map((id) => {
+      const m = mById(id), ok = !!S.passed[id];
+      return `<button type="button" class="mq-item ${ok ? 'ok' : ''} ${id === ui.mqId ? 'cur' : ''}" data-id="${id}" role="tab" aria-selected="${id === ui.mqId}">
+        <span aria-hidden="true">${m.icon}</span><span class="mq-t">${m.title}</span><span class="mq-s">${ok ? '✅ 통과' : (S.tries[id] ? '재도전' : '도전')}</span></button>`;
+    }).join('');
+
+    const m = mById(ui.mqId);
+    if (!m) { box.innerHTML = ''; return; }
+    const total = m.quiz.length;
+    if (ui.mqDone) {
+      const pass = ui.mqOk === total;
+      const nextId = S.picks.find((id) => !S.passed[id]);
+      box.innerHTML = `<div class="quiz-done">
+        <div class="big">${pass ? '✅' : '🔁'}</div>
+        <h3>${pass ? `${m.icon} ${m.title} — 미션 수행 완료!` : `${total}문제 중 ${ui.mqOk}문제 정답`}</h3>
+        <p class="muted">${pass
+          ? `계획: <b>${freqOf(m.id).label} · ${planOf(m.id).where}</b> · 1년 CO₂ −${fmt(yearKg(m.id), 0)}kg 효과가 지구 온도에 반영됐어요.`
+          : '아래 실행 방법을 다시 읽고 재도전해 보세요. 모두 맞히면 미션 수행 완료!'}</p>
+        ${pass ? '' : `<ol class="pc-how mq-hint">${m.how.map((h) => `<li>${h}</li>`).join('')}</ol>`}
+        <div class="quiz-actions" style="justify-content:center">
+          ${pass ? '' : '<button type="button" class="btn primary" id="mq-retry">↺ 다시 도전</button>'}
+          ${pass && nextId ? `<button type="button" class="btn primary" id="mq-next-mission">다음 미션: ${mById(nextId).icon} ${mById(nextId).title} →</button>` : ''}
+          ${pass && !nextId ? '<a href="#campaign" class="btn primary">📜 인증서 발급하러 가기 →</a>' : ''}
+        </div>
+      </div>`;
+      const r = $('mq-retry'); if (r) r.onclick = () => selectMq(m.id);
+      const nm = $('mq-next-mission'); if (nm) nm.onclick = () => selectMq(nextId);
+      return;
+    }
+    const q = m.quiz[ui.mqIdx];
+    const answered = ui.mqPicked !== null;
+    const dots = m.quiz.map((_, i) => `<i class="${i < ui.mqIdx ? 'ok' : ''} ${i === ui.mqIdx ? 'cur' : ''}"></i>`).join('');
+    box.innerHTML = `
+      <div class="quiz-top"><span>${m.icon} <b>${m.title}</b> · 문제 ${ui.mqIdx + 1} / ${total}${S.passed[m.id] ? ' · ✅ 이미 통과 (복습)' : ''}</span><span class="quiz-dots">${dots}</span></div>
+      <h3>${q.q}</h3>
+      <div class="opts">${q.opts.map((o, i) => {
+        let cls = 'opt';
+        if (answered && i === q.a) cls += ' correct';
+        else if (answered && i === ui.mqPicked) cls += ' wrong';
+        return `<button type="button" class="${cls}" data-i="${i}" ${answered ? 'disabled' : ''}>${String.fromCharCode(65 + i)}. ${o}</button>`;
+      }).join('')}</div>
+      ${answered ? `<div class="explain"><b>${ui.mqPicked === q.a ? '⭕ 정답이에요!' : '❌ 아쉬워요.'}</b> ${q.ex}</div>
+        <div class="quiz-actions"><button type="button" class="btn primary" id="mq-next">${ui.mqIdx + 1 < total ? '다음 문제 →' : '결과 확인'}</button></div>` : ''}`;
+    box.querySelectorAll('.opt').forEach((b) => { b.onclick = () => answerMq(+b.dataset.i); });
+    const nx = $('mq-next'); if (nx) nx.onclick = nextMq;
+  }
+
+  /* ---------- 다짐 UI & 인증서 캔버스 ---------- */
   function initPledgeUI() {
     const presets = $('pledge-presets');
     presets.innerHTML = PLEDGE_PRESETS.map((txt) => `<button type="button" class="preset-chip">${txt}</button>`).join('');
@@ -441,28 +620,28 @@
       const b = e.target.closest('.preset-chip');
       if (b) $('pledge-text').value = b.textContent;
     });
-
     if (S.pledge.name) $('pledge-name').value = S.pledge.name;
     if (S.pledge.text) $('pledge-text').value = S.pledge.text;
 
-    $('pledge-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = $('pledge-name').value.trim() || '지구 지킴이';
-      const text = $('pledge-text').value.trim() || PLEDGE_PRESETS[0];
-      const firstSign = !S.pledge.signed;
+    $('pledge-form').addEventListener('submit', (e) => { e.preventDefault(); submitPledge(); });
+    $('pledge-submit').addEventListener('click', submitPledge);
+    $('plan-submit').addEventListener('click', submitPlan);
+    $('plan-grid').addEventListener('change', (e) => {
+      const sel = e.target.closest('select');
+      if (!sel) return;
+      const id = sel.dataset.id;
       const prev = points();
-      S.pledge = { name, text, signed: true };
-      if (firstSign) {
-        S.pledgeKg = C.PLEDGE_KG;
-        toast(`✍️ 기후 서약 완료! +${C.PLEDGE_PT}P · CO₂ −${C.PLEDGE_KG}kg`, 'gold');
-        confetti();
-      } else {
-        toast('✍️ 실천 서약과 인증서를 업데이트했어요!', 'good');
-      }
+      S.plan[id] = Object.assign({}, planOf(id), { [sel.dataset.k]: sel.value });
       afterChange(prev);
     });
+    $('mq-list').addEventListener('click', (e) => {
+      const b = e.target.closest('.mq-item');
+      if (b) selectMq(b.dataset.id);
+    });
 
+    $('cert-issue').addEventListener('click', issueCert);
     $('cert-download').addEventListener('click', () => {
+      if (!S.cert) { toast('📜 먼저 인증서를 발급받아 주세요', 'bad'); return; }
       renderCertificate();
       const a = document.createElement('a');
       a.download = `1.5도-퀘스트-실천인증서-${S.pledge.name || '지구지킴이'}.png`;
@@ -470,7 +649,6 @@
       a.click();
       toast('📥 실천 인증서 이미지를 저장했어요!', 'good');
     });
-
     $('cert-share').addEventListener('click', share);
   }
 
@@ -490,104 +668,167 @@
     const ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     const P = proj(), pts = points(), L = LEVELS[levelIdx(pts)];
+    const issued = !!S.cert;
     const name = S.pledge.name || '지구 지킴이';
     const text = S.pledge.text || '작은 실천을 모아 2100년 지구의 열을 1.5°C로 되돌리겠습니다.';
     const col = tempColor(P);
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
 
-    // 배경 그라데이션
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#071626');
     bg.addColorStop(0.55, '#0c243d');
     bg.addColorStop(1, '#082524');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-
-    // 은은한 글로우
-    const glow = ctx.createRadialGradient(W * 0.84, H * 0.2, 10, W * 0.84, H * 0.2, 320);
+    const glow = ctx.createRadialGradient(W * 0.84, H * 0.18, 10, W * 0.84, H * 0.18, 320);
     glow.addColorStop(0, 'rgba(61,220,151,0.22)');
     glow.addColorStop(1, 'rgba(61,220,151,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    // 테두리
     roundRect(ctx, 22, 22, W - 44, H - 44, 24);
-    ctx.strokeStyle = 'rgba(76, 201, 240, 0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = issued ? 'rgba(255, 209, 102, 0.7)' : 'rgba(76, 201, 240, 0.35)';
+    ctx.lineWidth = issued ? 3 : 2;
+    ctx.stroke();
+    roundRect(ctx, 32, 32, W - 64, H - 64, 18);
+    ctx.strokeStyle = 'rgba(148,190,230,0.15)';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    // 상단 배지
     ctx.fillStyle = '#4cc9f0';
-    ctx.font = '700 18px "Noto Sans KR", sans-serif';
-    ctx.fillText('🌏  1.5°C 퀘스트 · 기후위기 극복 실천 캠페인 인증서', 54, 74);
-
-    // 날짜
-    const todayStr = new Date().toLocaleDateString('ko-KR');
+    ctx.font = '700 17px "Noto Sans KR", sans-serif';
+    ctx.fillText('🌏  1.5°C 퀘스트 · 기후위기 극복 실천 캠페인', 54, 72);
     ctx.fillStyle = '#9bb2c8';
-    ctx.font = '500 16px "Noto Sans KR", sans-serif';
+    ctx.font = '500 15px "Noto Sans KR", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(`발급일 ${todayStr}`, W - 54, 74);
+    ctx.fillText(issued ? `제 ${S.cert.no} 호` : '발급 전 미리보기', W - 54, 72);
     ctx.textAlign = 'left';
 
-    // 이름 & 레벨
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 34px "Noto Sans KR", sans-serif';
+    ctx.fillText('기후 실천 미션 인증서', 54, 122);
+
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px "Noto Sans KR", sans-serif';
-    ctx.fillText(name, 54, 152);
-
+    ctx.font = '900 40px "Noto Sans KR", sans-serif';
+    ctx.fillText(name, 54, 180);
+    const nw = ctx.measureText(name).width;
     ctx.fillStyle = '#3ddc97';
-    ctx.font = '700 20px "Noto Sans KR", sans-serif';
-    ctx.fillText(`${L.icon} ${L.name}  ·  ${pts.toLocaleString()}P  ·  배지 ${S.badges.length}/${BADGES.length}개`, 54, 190);
+    ctx.font = '700 18px "Noto Sans KR", sans-serif';
+    ctx.fillText(`${L.icon} ${L.name} · ${pts.toLocaleString()}P · 배지 ${S.badges.length}/${BADGES.length}`, 54 + nw + 18, 178);
 
-    // 다짐 박스
-    roundRect(ctx, 54, 218, W - 108, 92, 16);
+    // 다짐
+    roundRect(ctx, 54, 202, W - 108, 70, 14);
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(148,190,230,0.2)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-
     ctx.fillStyle = '#9bb2c8';
-    ctx.font = '700 14px "Noto Sans KR", sans-serif';
-    ctx.fillText('나의 기후 실천 다짐', 74, 248);
-
+    ctx.font = '700 13px "Noto Sans KR", sans-serif';
+    ctx.fillText('나의 기후 실천 다짐', 72, 226);
     ctx.fillStyle = '#e9f2fa';
-    ctx.font = '700 22px "Noto Sans KR", sans-serif';
-    ctx.fillText(`“${text}”`, 74, 286, W - 148);
+    ctx.font = '700 21px "Noto Sans KR", sans-serif';
+    ctx.fillText(`“${text}”`, 72, 257, W - 144);
 
-    // 3대 핵심 지표 카드
+    // 수행 완료 미션 목록
+    ctx.fillStyle = '#9bb2c8';
+    ctx.font = '700 13px "Noto Sans KR", sans-serif';
+    ctx.fillText('퀴즈로 수행을 인증한 실천 미션과 나의 실행 계획', 54, 302);
+    const done = S.picks.filter((id) => S.passed[id]);
+    const show = done.slice(0, 6);
+    const colW = (W - 108 - 16) / 2;
+    show.forEach((id, i) => {
+      const m = mById(id), x = 54 + (i % 2) * (colW + 16), y = 314 + Math.floor(i / 2) * 40;
+      roundRect(ctx, x, y, colW, 32, 10);
+      ctx.fillStyle = 'rgba(61,220,151,0.10)';
+      ctx.fill();
+      ctx.fillStyle = '#e9f2fa';
+      ctx.font = '700 15px "Noto Sans KR", sans-serif';
+      ctx.fillText(`✅ ${m.icon} ${m.title}`, x + 12, y + 22, colW - 150);
+      ctx.fillStyle = '#8be0a4';
+      ctx.font = '500 13px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${freqOf(id).label} · ${planOf(id).where}`, x + colW - 12, y + 21);
+      ctx.textAlign = 'left';
+    });
+    if (!show.length) {
+      ctx.fillStyle = '#6f87a0';
+      ctx.font = '500 15px "Noto Sans KR", sans-serif';
+      ctx.fillText('아직 수행 완료한 미션이 없어요. STEP 3 미션 퀴즈를 통과해 보세요!', 54, 338);
+    }
+    if (done.length > 6) {
+      ctx.fillStyle = '#9bb2c8';
+      ctx.font = '500 13px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`외 ${done.length - 6}개 미션`, W - 54, 302);
+      ctx.textAlign = 'left';
+    }
+
     const cards = [
       ['2100년 지구 온도 변화', `+4.40°C → +${fmt(P, 2)}°C`, col],
-      ['누적 CO₂ 절감량', `${fmt(totalKg(), 1)} kg (소나무 ${fmt(totalKg() / C.TREE_KG, 1)}그루)`, '#3ddc97'],
-      ['캠페인 참여 기록', `${S.day}일차 · 연속 ${S.streak}일 실천`, '#4cc9f0']
+      ['1년 실천 시 CO₂ 절감', `${fmt(totalKg(), 0)}kg (소나무 ${fmt(totalKg() / C.TREE_KG, 0)}그루)`, '#3ddc97'],
+      ['미션 수행 인증', `${done.length}/${Math.max(S.picks.length, MIN_PICKS)}개 통과`, '#4cc9f0']
     ];
     const cw = (W - 108 - 32) / 3;
     cards.forEach(([k, v, c], idx) => {
       const cx = 54 + idx * (cw + 16);
-      roundRect(ctx, cx, 336, cw, 114, 16);
+      roundRect(ctx, cx, 442, cw, 80, 14);
       ctx.fillStyle = 'rgba(6, 18, 32, 0.72)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(148,190,230,0.22)';
       ctx.stroke();
-
       ctx.fillStyle = '#9bb2c8';
-      ctx.font = '600 15px "Noto Sans KR", sans-serif';
-      ctx.fillText(k, cx + 18, 372);
-
+      ctx.font = '600 14px "Noto Sans KR", sans-serif';
+      ctx.fillText(k, cx + 16, 468);
       ctx.fillStyle = c;
-      ctx.font = '900 22px "Noto Sans KR", sans-serif';
-      ctx.fillText(v, cx + 18, 418, cw - 34);
+      ctx.font = '900 20px "Noto Sans KR", sans-serif';
+      ctx.fillText(v, cx + 16, 504, cw - 30);
     });
 
-    // 하단 문구
     ctx.fillStyle = '#9bb2c8';
-    ctx.font = '500 15px "Noto Sans KR", sans-serif';
-    ctx.fillText('북극 해빙 · 남극 빙붕 · 히말라야 빙하 · 산림과 바다를 지키는 나의 실천이 미래를 바꿉니다.', 54, 492);
+    ctx.font = '500 14px "Noto Sans KR", sans-serif';
+    ctx.fillText(issued ? `위 사람은 기후 실천을 다짐하고 실행 방법을 익혀 미션 퀴즈를 모두 통과하였기에 이 인증서를 드립니다.  발급일 ${S.cert.date}` : '다짐한 미션의 퀴즈를 모두 통과하면 발급 번호와 발급일이 새겨진 인증서가 완성돼요.', 54, 556, W - 108);
 
-    const note = $('pledge-bonus-note');
-    if (note) {
-      note.innerHTML = S.pledge.signed
-        ? '✅ 서약 보너스(<b>CO₂ −1.5kg · +50P</b>)를 받았어요! 다짐은 언제든 수정할 수 있어요.'
-        : '첫 서약을 완료하면 <b>CO₂ −1.5kg · +50P</b>와 <b>✍️ 기후 서약가</b> 배지를 받아요!';
+    if (issued) {
+      // 인증 도장
+      ctx.save();
+      ctx.translate(W - 120, 140);
+      ctx.rotate(-0.18);
+      ctx.strokeStyle = 'rgba(255, 93, 93, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 93, 93, 0.9)';
+      ctx.textAlign = 'center';
+      ctx.font = '900 22px "Noto Sans KR", sans-serif';
+      ctx.fillText('인증', 0, -2);
+      ctx.font = '700 12px "Noto Sans KR", sans-serif';
+      ctx.fillText('1.5°C 퀘스트', 0, 20);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.translate(W / 2, H / 2 + 10);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.font = '900 84px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('미리보기', 0, 0);
+      ctx.restore();
     }
+    ctx.restore();
+
+    // 안내/버튼 상태
+    const ap = allPassed();
+    $('cert-issue').disabled = !ap;
+    $('cert-issue').textContent = S.cert ? '📜 최신 기록으로 다시 발급' : '📜 인증서 발급하기';
+    $('cert-download').disabled = !S.cert;
+    $('cert-guide').innerHTML = S.cert
+      ? `✅ <b>${S.cert.date}</b>에 인증서(제 ${S.cert.no} 호)가 발급됐어요. PNG로 저장해 학급 게시판이나 가족에게 공유해 보세요.`
+      : ap
+        ? '🎉 다짐한 미션을 모두 수행했어요! <b>인증서 발급하기</b>를 눌러 나만의 인증서를 받으세요.'
+        : `다짐한 미션의 퀴즈를 모두 통과하면 인증서를 발급받을 수 있어요. (현재 ${S.picks.filter((id) => S.passed[id]).length}/${Math.max(S.picks.length, MIN_PICKS)}개 수행)`;
   }
 
   /* ---------- 퀴즈 ---------- */
@@ -654,12 +895,13 @@
       </div>`).join('');
 
     const hbox = $('history-box');
-    if (S.history.length) {
+    const done = passedIds();
+    if (done.length) {
       hbox.hidden = false;
-      $('history-list').innerHTML = S.history.map((h) => `
-        <span class="hist-chip ${h.cnt >= 3 ? 'good' : h.cnt === 0 ? 'bad' : ''}">
-          <b>${h.day}일차</b> · 미션 ${h.cnt}개 · −${fmt(h.kg, 1)}kg · +${fmt(h.temp, 2)}°C
-        </span>`).join('');
+      $('history-list').innerHTML = done.map((id) => {
+        const m = mById(id);
+        return `<span class="hist-chip good"><b>${m.icon} ${m.title}</b> · ${S.passed[id]} 수행 · ${freqOf(id).label} 계획</span>`;
+      }).join('') + (S.cert ? `<span class="hist-chip good"><b>📜 인증서 발급</b> · ${S.cert.date} · 제 ${S.cert.no} 호</span>` : '');
     } else {
       hbox.hidden = true;
     }
@@ -697,18 +939,18 @@
   function showGoalModal() {
     confetti(); setTimeout(confetti, 600);
     openModal('🌏', '미션 성공! 1.5°C를 지켜냈어요',
-      `<p>${S.day}일 동안의 실천으로 CO₂ <b>${fmt(totalKg(), 1)}kg</b>을 줄였어요.</p>
+      `<p>다짐한 실천을 1년 동안 지키면 CO₂ <b>${fmt(totalKg(), 0)}kg</b>을 줄일 수 있어요.</p>
        <p>북극곰의 얼음판, 남극의 빙붕, 히말라야의 만년설, 건강한 산림과 산호초를 지켜냈어요!</p>
        <p class="muted small">시뮬레이터에서 '실천 없음(+4.4°C)'과 비교하고, 실천 인증서를 저장해 공유해 보세요.</p>`,
       [
         ['시뮬레이터에서 확인', 'primary', () => { closeModal(); ui.scn = 'mine'; syncSeg(); location.hash = '#sim'; }],
-        ['인증서 저장하러 가기', 'ghost', () => { closeModal(); location.hash = '#campaign'; }]
+        ['인증서 받으러 가기', 'ghost', () => { closeModal(); location.hash = '#campaign'; }]
       ]);
   }
 
   async function share() {
     const P = proj();
-    const text = `🌏 1.5°C 퀘스트 — 나는 ${S.day}일 동안 CO₂ ${fmt(totalKg(), 1)}kg을 줄여 2100년 예측 지구 온도를 +${C.BASE}°C에서 +${fmt(P, 2)}°C로 낮췄어요! 함께 실천해요:`;
+    const text = `🌏 1.5°C 퀘스트 — 나는 실천 미션 ${passedIds().length}개를 다짐하고 퀴즈로 수행을 인증했어요! 1년 동안 지키면 CO₂ ${fmt(totalKg(), 0)}kg을 줄여 2100년 예측 지구 온도를 +${C.BASE}°C에서 +${fmt(P, 2)}°C로 낮출 수 있어요. 함께해요:`;
     const url = location.origin + location.pathname;
     try {
       if (navigator.share) { await navigator.share({ title: '1.5°C 퀘스트', text, url }); return; }
@@ -758,7 +1000,7 @@
 
   $('mission-grid').addEventListener('click', (e) => {
     const b = e.target.closest('.mission');
-    if (b) toggleMission(b.dataset.id, b);
+    if (b) togglePick(b.dataset.id, b);
   });
 
   let raf = null;
@@ -779,22 +1021,14 @@
     raf = requestAnimationFrame(step);
   });
 
-  $('end-day').addEventListener('click', () => {
-    if (Object.keys(S.today).length === 0) {
-      openModal('🔥', '실천 없이 하루를 마칠까요?',
-        `<p>오늘 체크한 미션이 없어요. 이대로 하루를 마치면 2100년 예측 지구 온도가 <b>+${C.PENALTY}°C</b> 올라가고 연속 기록이 끊겨요.</p>`,
-        [['미션 하러 가기', 'primary', closeModal], ['그래도 마치기', 'ghost', () => { closeModal(); endDay(); }]]);
-    } else endDay();
-  });
-
   $('share-btn').addEventListener('click', share);
   $('reset-btn').addEventListener('click', () => {
-    openModal('↺', '처음부터 다시 시작할까요?', '<p>포인트, 배지, 실천 기록, 서약 내용이 모두 초기화돼요.</p>',
+    openModal('↺', '처음부터 다시 시작할까요?', '<p>포인트, 배지, 다짐·실행 계획, 미션 수행 기록, 인증서가 모두 초기화돼요.</p>',
       [['취소', 'ghost', closeModal], ['초기화', 'primary', () => {
         S = fresh(); save();
         $('pledge-name').value = '';
         $('pledge-text').value = '';
-        ui.quizIdx = null; ui.quizPicked = null;
+        ui.quizIdx = null; ui.quizPicked = null; ui.mqId = null; ui.mqDone = false;
         closeModal(); render(); toast('새로운 퀘스트를 시작해요 🌱');
       }]]);
   });
