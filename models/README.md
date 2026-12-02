@@ -1,20 +1,22 @@
-# Tripo 3D 모델 넣는 곳
+# Tripo 3D 모델 적용 가이드
 
-[Tripo](https://www.tripo3d.ai)에서 아래 프롬프트로 3D 모델을 만들고 **GLB 형식**으로 내려받아 이 폴더에 아래 이름으로 저장하세요.
-파일이 있으면 사이트의 "3D로 보는 기후 위기" 섹션이 자동으로 그 모델을 사용하고, 없으면 내장 로우폴리 모델이 보입니다.
-크기와 위치는 사이트가 자동으로 맞춥니다.
+[Tripo 3D 스튜디오](https://studio.tripo3d.ai)에서 아래 프롬프트로 3D 모델을 생성한 뒤 **GLB 형식**으로 다운로드하세요.
 
-| 파일 이름 | 쓰이는 장면 | Tripo 프롬프트 예시 |
+## 적용 방법 2가지
+1. **브라우저 즉시 테스트 (설치·배포 불필요)**: 사이트의 **「🧊 3D로 보는 기후 위기」** 섹션 하단 **Tripo 3D 모델 직접 만들기 & GLB 즉시 적용하기** 패널에서 `📦 GLB 즉시 적용` 버튼을 누르거나, `.glb` 파일을 3D 화면 위에 바로 드래그 앤 드롭하세요.
+2. **영구 반영 (GitHub · Vercel 배포)**: 내려받은 `.glb` 파일을 이 `models/` 폴더에 아래 파일 이름으로 넣고 GitHub에 푸시하면 사이트가 자동으로 해당 Tripo 모델을 불러옵니다.
+
+| 파일 이름 | 적용 장면 | Tripo 3D 추천 프롬프트 |
 |---|---|---|
-| `polar-bear.glb` | 북극 | `cute low-poly polar bear standing on four legs, white fur, stylized game asset` |
-| `penguin.glb` | 남극 | `cute low-poly emperor penguin standing upright, stylized game asset` |
-| `iceberg.glb` | 남극 (떨어져 나간 빙산) | `low-poly tabular iceberg, flat top, white and light blue ice, stylized` |
-| `glacier-mountain.glb` | 히말라야 | `low-poly rocky mountain range with a valley, bare gray stone, no snow, diorama` |
+| `polar-bear.glb` | ❄️ 북극 | `cute low-poly polar bear standing on four legs, white fur, stylized game asset, clean topology` |
+| `penguin.glb` | 🧊 남극 | `cute low-poly emperor penguin standing upright, black white yellow neck, stylized game asset` |
+| `iceberg.glb` | 🧊 남극 (유실 빙산) | `low-poly tabular iceberg, flat top, white and light blue glacial ice, stylized diorama prop` |
+| `glacier-mountain.glb` | 🏔️ 히말라야 | `low-poly rocky mountain range with central valley, bare gray stone, no snow, stylized diorama` |
+| `coastal-city.glb` | 🌊 해안 도시 | `low-poly coastal city skyline buildings block on flat base, stylized diorama, clean geometry` |
+| `pine-tree.glb` | 🔥 폭염·산불 숲 | `low-poly stylized pine tree with layered green foliage and brown trunk, game asset` |
 
-## 팁
-
-- 히말라야 산은 **눈이 없는 바위산**으로 만들어 주세요. 사이트가 온도에 따라 설선 위에 눈을 덮어 빙하 후퇴를 표현합니다.
-- 다운로드 형식은 GLB를 고르세요. 파일 하나에 텍스처가 함께 들어 있어요.
-- 모델 한 개는 5MB 이하를 권장해요(로딩 속도). Tripo에서 낮은 face 수(Low poly) 옵션을 쓰면 좋아요.
-- 무료 플랜으로 만든 모델의 라이선스·저작자 표시 조건은 Tripo 이용약관에서 확인하세요.
-- 파일을 넣은 뒤 GitHub에 푸시하면 Vercel이 자동으로 다시 배포합니다.
+## 제작 팁
+- **Draco 압축 GLB 지원**: Tripo 3D에서 기본 또는 Draco 압축으로 내보낸 GLB 모두 자동 인식됩니다.
+- **히말라야 산맥**: **눈이 없는 바위산**으로 생성하면 온도에 따라 사이트가 3D 설선 클리핑으로 만년설 후퇴·회복을 실시간 표현합니다.
+- **권장 용량**: 웹 로딩 속도를 위해 모델 1개당 **5MB 이하(Low-poly 옵션)** 를 권장합니다.
+- 모델의 크기·바닥 높이·그림자는 사이트가 자동으로 맞춥니다.

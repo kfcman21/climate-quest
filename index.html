@@ -178,27 +178,54 @@
     <!-- 3D (Tripo 3D 연계) -->
     <section id="viz3d" class="section wrap">
       <div class="section-head">
-        <h2>🧊 3D로 보는 기후 위기</h2>
-        <p>드래그로 돌려 보고 스크롤로 확대해 보세요. 위 시뮬레이터의 연도·시나리오와 연동되어 얼음이 녹거나 되살아나요.</p>
+        <h2>🧊 3D로 보는 기후 위기 <span class="v3-pill">Tripo 3D 연계</span></h2>
+        <p>드래그로 돌려 보고 스크롤로 확대해 보세요. 위 시뮬레이터의 연도·나의 실천에 맞춰 3D 빙하·해수면·산불·눈/비 파티클이 실시간으로 변해요.</p>
       </div>
       <div class="v3-bar">
         <div class="v3-tabs" role="tablist" aria-label="3D 장면 선택">
           <button type="button" data-v3="arctic" class="active" role="tab" aria-selected="true">❄️ 북극</button>
           <button type="button" data-v3="antarctic" role="tab" aria-selected="false">🧊 남극</button>
           <button type="button" data-v3="himalaya" role="tab" aria-selected="false">🏔️ 히말라야</button>
+          <button type="button" data-v3="coast" role="tab" aria-selected="false">🌊 해안 도시</button>
+          <button type="button" data-v3="wildfire" role="tab" aria-selected="false">🔥 폭염·산불</button>
         </div>
         <label class="v3-yr">연도 <input type="range" id="v3-year-range" min="2026" max="2100" step="1" value="2100" aria-label="3D 장면 연도" /></label>
       </div>
-      <div class="v3-stage card">
+      <div class="v3-stage card" id="v3-stage">
         <div id="v3-canvas"></div>
-        <div class="v3-hud"><span id="v3-temp">+4.40°C</span><span id="v3-year">2100년</span></div>
+        <div class="v3-drop-overlay" id="v3-drop-overlay" hidden>
+          <div class="v3-drop-msg">📦 여기에 Tripo 3D <b>.GLB</b> 파일을 놓으면 현재 장면에 바로 적용돼요!</div>
+        </div>
+        <div class="v3-hud"><span id="v3-temp">+4.40°C</span><span id="v3-year">2100년</span><span id="v3-wx" class="v3-wx">🔥 온난화 위험</span></div>
         <div class="v3-warn" id="v3-warn" hidden></div>
-        <div class="v3-hint">🖱 드래그: 회전 · 휠: 확대</div>
+        <div class="v3-hint">🖱 드래그: 회전 · 휠: 확대 · GLB 드롭 가능</div>
         <div class="v3-src" id="v3-src"></div>
-        <button type="button" class="btn ghost small v3-reset" id="v3-reset">↺ 시점 초기화</button>
+        <div class="v3-ctrl-group">
+          <button type="button" class="btn ghost small" id="v3-rotate" aria-pressed="true">🔄 회전 ON</button>
+          <button type="button" class="btn ghost small" id="v3-snap">📸 스냅샷</button>
+          <button type="button" class="btn ghost small" id="v3-reset">↺ 시점 초기화</button>
+        </div>
         <div class="v3-loading" id="v3-loading">3D 장면 불러오는 중…</div>
       </div>
       <p class="note" id="v3-desc"></p>
+
+      <!-- TRIPO 3D CUSTOM STUDIO PANEL -->
+      <details class="tripo-panel card" id="tripo-panel">
+        <summary class="tripo-summary">
+          <span>✨ <b>Tripo 3D</b> 모델 직접 만들기 &amp; GLB 즉시 적용하기</span>
+          <span class="tripo-sub">프롬프트 복사 → Tripo에서 GLB 생성 → 여기에 바로 업로드해 3D 체험!</span>
+        </summary>
+        <div class="tripo-body">
+          <div class="tripo-head-row">
+            <p class="muted small">
+              <a href="https://studio.tripo3d.ai" target="_blank" rel="noopener noreferrer" class="tripo-link">Tripo 3D 스튜디오 열기 ↗</a>에서
+              아래 프롬프트를 복사해 <b>GLB(Low-poly 권장)</b> 모델을 만들고, <b>즉시 적용</b> 버튼으로 파일 선택(또는 위 3D 화면에 드래그 앤 드롭)하면 바로 교체됩니다.
+              영구 반영하려면 <code>models/</code> 폴더에 지정된 파일명으로 넣고 GitHub에 푸시하세요.
+            </p>
+          </div>
+          <div class="tripo-grid" id="tripo-grid"></div>
+        </div>
+      </details>
     </section>
 
     <!-- MISSIONS -->

@@ -1,30 +1,98 @@
-/* 3D 기후 디오라마 (Tripo 3D 연계) */
+/* 3D 기후 디오라마 & Tripo 3D 커스텀 스튜디오 */
+.v3-pill {
+  display: inline-block; vertical-align: middle; margin-left: 8px;
+  font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: rgba(76, 201, 240, .14); color: var(--sky); border: 1px solid rgba(76, 201, 240, .35);
+}
+
 .v3-bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.v3-tabs { display: inline-flex; flex-wrap: wrap; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
-.v3-tabs button { font: inherit; font-size: .9rem; font-weight: 700; color: var(--muted); background: none; border: 0; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.v3-tabs { display: inline-flex; flex-wrap: wrap; background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 2px; }
+.v3-tabs button { font: inherit; font-size: .88rem; font-weight: 700; color: var(--muted); background: none; border: 0; padding: 8px 13px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
 .v3-tabs button.active { background: var(--text); color: #0b1622; }
-.v3-yr { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; max-width: 460px; color: var(--muted); font-size: .88rem; }
+.v3-yr { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; max-width: 420px; color: var(--muted); font-size: .88rem; }
 .v3-yr input { flex: 1; accent-color: var(--sky); }
 
-.v3-stage { position: relative; overflow: hidden; padding: 0; }
-#v3-canvas { width: 100%; aspect-ratio: 16 / 8; min-height: 320px; cursor: grab; }
+.v3-stage { position: relative; overflow: hidden; padding: 0; transition: border-color .2s, box-shadow .2s; }
+.v3-stage.drag-over { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(61, 220, 151, .35); }
+#v3-canvas { width: 100%; aspect-ratio: 16 / 8; min-height: 360px; cursor: grab; }
 #v3-canvas:active { cursor: grabbing; }
 #v3-canvas canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; }
 
-.v3-hud { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; align-items: baseline; padding: 6px 14px; border-radius: 999px; background: rgba(7,18,31,.72); border: 1px solid var(--line); backdrop-filter: blur(6px); }
-.v3-hud #v3-temp { font-weight: 900; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.v3-drop-overlay {
+  position: absolute; inset: 0; z-index: 20;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(7, 26, 38, .82); backdrop-filter: blur(6px);
+  border: 2px dashed var(--accent); border-radius: var(--radius);
+  pointer-events: none;
+}
+.v3-drop-overlay[hidden] { display: none; }
+.v3-drop-msg { font-size: 1.08rem; font-weight: 700; color: var(--text); text-align: center; }
+
+.v3-hud {
+  position: absolute; top: 12px; left: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 6px 14px; border-radius: 999px; background: rgba(7,18,31,.76); border: 1px solid var(--line); backdrop-filter: blur(8px);
+}
+.v3-hud #v3-temp { font-weight: 900; font-size: 1.18rem; font-variant-numeric: tabular-nums; }
 .v3-hud #v3-year { color: var(--muted); font-size: .85rem; }
-.v3-warn { position: absolute; top: 56px; left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px); padding: 6px 14px; border-radius: 12px; background: #ff5d5d; color: #fff; font-weight: 700; font-size: .86rem; animation: blink 1.4s ease-in-out infinite; }
+.v3-wx { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--text); }
+
+.v3-warn { position: absolute; top: 58px; left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px); padding: 6px 14px; border-radius: 12px; background: rgba(255, 93, 93, .92); color: #fff; font-weight: 700; font-size: .86rem; animation: blink 1.4s ease-in-out infinite; }
 .v3-warn[hidden], .v3-loading[hidden] { display: none; }
-.v3-loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,18,31,.55); color: var(--text); font-weight: 700; }
-.v3-src { position: absolute; bottom: 10px; left: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(7,18,31,.72); border: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
+.v3-loading { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; background: rgba(7,18,31,.6); color: var(--text); font-weight: 700; backdrop-filter: blur(4px); }
+
+.v3-src { position: absolute; bottom: 10px; left: 12px; padding: 5px 12px; border-radius: 999px; background: rgba(7,18,31,.76); border: 1px solid var(--line); font-size: .78rem; color: var(--muted); max-width: calc(100% - 290px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v3-src b { color: var(--accent); }
 .v3-src a { color: var(--sky); }
-.v3-reset { position: absolute; bottom: 10px; right: 12px; }
-.v3-hint { position: absolute; top: 12px; right: 12px; font-size: .78rem; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: rgba(7,18,31,.6); }
 
+.v3-ctrl-group { position: absolute; bottom: 10px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+.v3-ctrl-group .btn { background: rgba(7,18,31,.78); backdrop-filter: blur(6px); }
+.v3-ctrl-group .btn[aria-pressed="true"] { border-color: rgba(76,201,240,.5); color: var(--sky); }
+.v3-hint { position: absolute; top: 12px; right: 12px; font-size: .76rem; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: rgba(7,18,31,.68); border: 1px solid var(--line); }
+
+/* Tripo 3D 커스텀 스튜디오 패널 */
+.tripo-panel { margin-top: 14px; overflow: hidden; }
+.tripo-summary {
+  list-style: none; cursor: pointer; padding: 15px 20px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: .96rem; user-select: none;
+}
+.tripo-summary::-webkit-details-marker { display: none; }
+.tripo-summary::after { content: '▾'; color: var(--sky); font-size: 1.1rem; transition: transform .2s; }
+.tripo-panel[open] .tripo-summary::after { transform: rotate(180deg); }
+.tripo-sub { font-size: .82rem; color: var(--muted); margin-right: auto; margin-left: 8px; }
+.tripo-body { padding: 0 20px 20px; border-top: 1px solid var(--line); }
+.tripo-head-row { padding: 14px 0 12px; }
+.tripo-head-row p { margin: 0; }
+.tripo-link { color: var(--sky); font-weight: 700; text-decoration: underline; }
+.tripo-body code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; font-size: .82rem; color: var(--accent); }
+
+.tripo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tripo-slot {
+  background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 14px;
+  padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.tripo-slot.loaded { border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.08); }
+.ts-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ts-name { font-weight: 700; font-size: .92rem; }
+.ts-badge { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+.tripo-slot.loaded .ts-badge { background: rgba(61,220,151,.2); color: var(--accent); }
+.ts-file { font-size: .76rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.ts-prompt {
+  font-size: .76rem; color: #b8cde0; background: rgba(0,0,0,.28); border-radius: 8px;
+  padding: 7px 9px; line-height: 1.4; word-break: break-word;
+}
+.ts-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.ts-actions .btn { padding: 6px 10px; font-size: .78rem; }
+.ts-file-input { display: none; }
+
+@media (max-width: 960px) {
+  .tripo-grid { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 760px) {
-  #v3-canvas { aspect-ratio: 4 / 3.4; min-height: 0; }
+  #v3-canvas { aspect-ratio: 4 / 3.4; min-height: 290px; }
   .v3-hint { display: none; }
   .v3-yr { min-width: 100%; }
+  .v3-src { display: none; }
+  .tripo-grid { grid-template-columns: 1fr; }
+  .tripo-sub { display: none; }
 }
